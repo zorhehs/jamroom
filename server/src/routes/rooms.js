@@ -1,23 +1,16 @@
 import { Router } from 'express'
 import Room from '../models/Room.js'
+import Song from '../models/Song.js'
 import { requireAuth } from '../middleware/auth.js'
-import { loadRoom, requireHost, isHost } from '../middleware/room.js'
+import { loadRoom, requireHost } from '../middleware/room.js'
+import { toPublicRoom, getQueue, getCurrentSong, findTopQueuedSong } from '../services/roomState.js'
 import { HttpError } from '../utils/HttpError.js'
 import { createRoomCode } from '../utils/roomCode.js'
+import { parseYoutubeId, fetchVideoInfo } from '../utils/youtube.js'
 
 const router = Router()
 
 router.use(requireAuth)
-
-const toPublicRoom = (room, user) => {
-  return {
-    code: room.code,
-    name: room.name,
-    host: { id: room.host._id, name: room.host.name },
-    isHost: isHost(room, user),
-    createdAt: room.createdAt
-  }
-}
 
 const createUniqueCode = async () => {
   let code = createRoomCode()
@@ -45,13 +38,65 @@ router.post('/', async (req, res) => {
   res.status(201).json({ room: toPublicRoom(room, req.user) })
 })
 
-router.get('/:code', loadRoom, (req, res) => {
-  res.json({ room: toPublicRoom(req.room, req.user) })
+router.get('/:code', loadRoom, async (req, res) => {
+  res.json({
+    room: toPublicRoom(req.room, req.user),
+    queue: await getQueue(req.room._id),
+    currentSong: await getCurrentSong(req.room)
+  })
 })
 
 router.delete('/:code', loadRoom, requireHost, async (req, res) => {
+  await Song.deleteMany({ room: req.room._id })
   await req.room.deleteOne()
   res.json({ message: 'Room closed' })
+})
+
+router.post('/:code/songs', loadRoom, async (req, res) => {
+  const body = req.body || {}
+  const youtubeId = parseYoutubeId(body.url)
+  if (!youtubeId) {
+    throw new HttpError(400, 'Please paste a valid YouTube link')
+  }
+
+  const duplicate = await Song.exists({
+    room: req.room._id,
+    youtubeId,
+    status: { $in: ['queued', 'playing'] }
+  })
+  if (duplicate) {
+    throw new HttpError(409, 'This song is already in the room')
+  }
+
+  const info = await fetchVideoInfo(youtubeId)
+  await Song.create({
+    room: req.room._id,
+    youtubeId,
+    title: info.title,
+    thumbnail: info.thumbnail,
+    addedBy: req.user._id
+  })
+  res.status(201).json({ queue: await getQueue(req.room._id) })
+})
+
+router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
+  const room = req.room
+  if (room.currentSong) {
+    await Song.updateOne({ _id: room.currentSong }, { status: 'played' })
+  }
+
+  const nextSong = await findTopQueuedSong(room._id)
+  if (nextSong) {
+    nextSong.status = 'playing'
+    await nextSong.save()
+  }
+  room.currentSong = nextSong ? nextSong._id : null
+  await room.save()
+
+  res.json({
+    queue: await getQueue(room._id),
+    currentSong: await getCurrentSong(room)
+  })
 })
 
 export default router

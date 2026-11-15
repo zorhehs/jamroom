@@ -1,0 +1,59 @@
+import { Router } from 'express'
+import Room from '../models/Room.js'
+import Song from '../models/Song.js'
+import { requireAuth } from '../middleware/auth.js'
+import { isHost } from '../middleware/room.js'
+import { getQueue } from '../services/roomState.js'
+import { HttpError } from '../utils/HttpError.js'
+
+const router = Router()
+
+router.use(requireAuth)
+
+const loadSong = async (req, res, next) => {
+  const song = await Song.findById(req.params.id)
+  if (!song) {
+    throw new HttpError(404, 'Song not found')
+  }
+  req.song = song
+  req.room = await Room.findById(song.room)
+  next()
+}
+
+const addUpVotes = (votes) => {
+  return votes.reduce((total, vote) => total + vote.value, 0)
+}
+
+router.post('/:id/vote', loadSong, async (req, res) => {
+  const body = req.body || {}
+  const song = req.song
+  if (body.value !== 1 && body.value !== -1) {
+    throw new HttpError(400, 'Vote must be 1 or -1')
+  }
+  if (song.status !== 'queued') {
+    throw new HttpError(400, 'You can only vote on songs in the queue')
+  }
+
+  song.votes = song.votes.filter((vote) => !vote.user.equals(req.user._id))
+  song.votes.push({ user: req.user._id, value: body.value })
+  song.score = addUpVotes(song.votes)
+  await song.save()
+
+  res.json({ queue: await getQueue(song.room) })
+})
+
+router.delete('/:id', loadSong, async (req, res) => {
+  const song = req.song
+  const addedByUser = song.addedBy.equals(req.user._id)
+  if (!addedByUser && !isHost(req.room, req.user)) {
+    throw new HttpError(403, 'Only the host or the person who added this song can remove it')
+  }
+  if (song.status !== 'queued') {
+    throw new HttpError(400, 'Only songs in the queue can be removed')
+  }
+
+  await song.deleteOne()
+  res.json({ queue: await getQueue(song.room) })
+})
+
+export default router

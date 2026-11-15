@@ -1,44 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { request } from '../api.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { useRoom } from '../hooks/useRoom.js'
+import AddSongForm from '../components/AddSongForm.jsx'
+import NowPlaying from '../components/NowPlaying.jsx'
+import SongList from '../components/SongList.jsx'
 
 const Room = () => {
   const { code } = useParams()
+  const { user } = useAuth()
   const navigate = useNavigate()
-  const [room, setRoom] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [closeError, setCloseError] = useState('')
-  const [closing, setClosing] = useState(false)
+  const { room, queue, currentSong, loading, error, addSong, vote, removeSong, closeRoom } = useRoom(code)
+  const [notice, setNotice] = useState('')
 
-  useEffect(() => {
-    const loadRoom = async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const data = await request(`/rooms/${code}`)
-        setRoom(data.room)
-      } catch (err) {
-        setError(err.message)
-      }
-      setLoading(false)
+  const runAction = async (action) => {
+    setNotice('')
+    try {
+      await action()
+    } catch (err) {
+      setNotice(err.message)
     }
-    loadRoom()
-  }, [code])
+  }
 
   const handleClose = async () => {
     if (!window.confirm('Close this room for everyone?')) {
       return
     }
-    setCloseError('')
-    setClosing(true)
-    try {
-      await request(`/rooms/${room.code}`, 'DELETE')
+    await runAction(async () => {
+      await closeRoom()
       navigate('/dashboard')
-    } catch (err) {
-      setCloseError(err.message)
-      setClosing(false)
-    }
+    })
   }
 
   if (loading) {
@@ -64,17 +55,21 @@ const Room = () => {
         <div className="code code-large" aria-label="Room code">{room.code}</div>
       </div>
 
-      <div className="card">
-        <p className="muted">The queue is empty. Adding songs arrives in the next phase.</p>
-      </div>
+      <NowPlaying song={currentSong} />
+      <AddSongForm onAdd={addSong} />
+
+      <h3>Up next</h3>
+      {notice && <p className="error" role="alert">{notice}</p>}
+      <SongList
+        queue={queue}
+        userId={user.id}
+        isHost={room.isHost}
+        onVote={(songId, value) => runAction(() => vote(songId, value))}
+        onRemove={(songId) => runAction(() => removeSong(songId))}
+      />
 
       {room.isHost && (
-        <div className="stack">
-          {closeError && <p className="error" role="alert">{closeError}</p>}
-          <button className="button button-danger" onClick={handleClose} disabled={closing}>
-            {closing ? 'Closing...' : 'Close room'}
-          </button>
-        </div>
+        <button className="button button-danger" onClick={handleClose}>Close room</button>
       )}
     </section>
   )
