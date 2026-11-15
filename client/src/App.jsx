@@ -1,34 +1,26 @@
-import { useEffect, useState } from 'react'
-import { request } from './api.js'
+import { Routes, Route } from 'react-router-dom'
+import Header from './components/Header.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import Home from './pages/Home.jsx'
+import Register from './pages/Register.jsx'
+import Login from './pages/Login.jsx'
+import Dashboard from './pages/Dashboard.jsx'
+import NotFound from './pages/NotFound.jsx'
 
 const App = () => {
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    const loadHealth = async () => {
-      try {
-        setHealth(await request('/health'))
-      } catch (err) {
-        setError('Cannot reach the server')
-      }
-    }
-    loadHealth()
-  }, [])
-
   return (
-    <main className="page">
-      <h1 className="logo">JamRoom</h1>
-      <p className="muted">One room. One queue. Everyone votes.</p>
-      {!health && !error && <p className="muted">Checking server...</p>}
-      {error && <p className="error">{error}</p>}
-      {health && (
-        <div className="card">
-          <p>Server: {health.status}</p>
-          <p>Database: {health.database}</p>
-        </div>
-      )}
-    </main>
+    <>
+      <Header />
+      <main className="page">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </>
   )
 }
 
