@@ -3,7 +3,15 @@ import Room from '../models/Room.js'
 import Song from '../models/Song.js'
 import { requireAuth } from '../middleware/auth.js'
 import { loadRoom, requireHost } from '../middleware/room.js'
-import { toPublicRoom, getQueue, getCurrentSong, findTopQueuedSong } from '../services/roomState.js'
+import {
+  toPublicRoom,
+  getQueue,
+  getCurrentSong,
+  findTopQueuedSong,
+  sendQueueUpdate,
+  sendNowPlaying
+} from '../services/roomState.js'
+import { emitToRoom } from '../socket.js'
 import { HttpError } from '../utils/HttpError.js'
 import { createRoomCode } from '../utils/roomCode.js'
 import { parseYoutubeId, fetchVideoInfo } from '../utils/youtube.js'
@@ -49,6 +57,7 @@ router.get('/:code', loadRoom, async (req, res) => {
 router.delete('/:code', loadRoom, requireHost, async (req, res) => {
   await Song.deleteMany({ room: req.room._id })
   await req.room.deleteOne()
+  emitToRoom(req.room.code, 'room-closed', {})
   res.json({ message: 'Room closed' })
 })
 
@@ -76,7 +85,7 @@ router.post('/:code/songs', loadRoom, async (req, res) => {
     thumbnail: info.thumbnail,
     addedBy: req.user._id
   })
-  res.status(201).json({ queue: await getQueue(req.room._id) })
+  res.status(201).json({ queue: await sendQueueUpdate(req.room) })
 })
 
 router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
@@ -94,8 +103,8 @@ router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
   await room.save()
 
   res.json({
-    queue: await getQueue(room._id),
-    currentSong: await getCurrentSong(room)
+    queue: await sendQueueUpdate(room),
+    currentSong: await sendNowPlaying(room)
   })
 })
 

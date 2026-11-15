@@ -17,7 +17,9 @@ export const AuthProvider = ({ children }) => {
         const data = await request('/auth/me')
         setUser(data.user)
       } catch (error) {
-        clearToken()
+        if (error.status === 401) {
+          clearToken()
+        }
       }
       setLoading(false)
     }

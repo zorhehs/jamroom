@@ -5,12 +5,14 @@ import { useRoom } from '../hooks/useRoom.js'
 import AddSongForm from '../components/AddSongForm.jsx'
 import NowPlaying from '../components/NowPlaying.jsx'
 import SongList from '../components/SongList.jsx'
+import LiveBadge from '../components/LiveBadge.jsx'
+import RoomClosed from '../components/RoomClosed.jsx'
 
 const Room = () => {
   const { code } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { room, queue, currentSong, loading, error, addSong, vote, removeSong, closeRoom } = useRoom(code)
+  const { room, queue, currentSong, loading, error, live, closed, addSong, vote, removeSong, closeRoom } = useRoom(code)
   const [notice, setNotice] = useState('')
 
   const runAction = async (action) => {
@@ -32,6 +34,10 @@ const Room = () => {
     })
   }
 
+  if (closed) {
+    return <RoomClosed />
+  }
+
   if (loading) {
     return <p className="muted center">Loading room...</p>
   }
@@ -50,7 +56,7 @@ const Room = () => {
       <div className="room-head">
         <div>
           <h2>{room.name}</h2>
-          <p className="muted">Hosted by {room.isHost ? 'you' : room.host.name}</p>
+          <p className="muted">Hosted by {room.isHost ? 'you' : room.host.name} <LiveBadge live={live} /></p>
         </div>
         <div className="code code-large" aria-label="Room code">{room.code}</div>
       </div>

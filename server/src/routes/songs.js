@@ -3,7 +3,7 @@ import Room from '../models/Room.js'
 import Song from '../models/Song.js'
 import { requireAuth } from '../middleware/auth.js'
 import { isHost } from '../middleware/room.js'
-import { getQueue } from '../services/roomState.js'
+import { sendQueueUpdate } from '../services/roomState.js'
 import { HttpError } from '../utils/HttpError.js'
 
 const router = Router()
@@ -39,7 +39,7 @@ router.post('/:id/vote', loadSong, async (req, res) => {
   song.score = addUpVotes(song.votes)
   await song.save()
 
-  res.json({ queue: await getQueue(song.room) })
+  res.json({ queue: await sendQueueUpdate(req.room) })
 })
 
 router.delete('/:id', loadSong, async (req, res) => {
@@ -53,7 +53,7 @@ router.delete('/:id', loadSong, async (req, res) => {
   }
 
   await song.deleteOne()
-  res.json({ queue: await getQueue(song.room) })
+  res.json({ queue: await sendQueueUpdate(req.room) })
 })
 
 export default router

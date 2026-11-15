@@ -2,9 +2,12 @@ import 'dotenv/config'
 import http from 'http'
 import app from './app.js'
 import { connectDatabase } from './config/db.js'
+import { setupSocket } from './socket.js'
 
 const port = process.env.PORT || 4000
 const server = http.createServer(app)
+
+setupSocket(server)
 
 const start = async () => {
   try {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { request } from '../api.js'
+import { createSocket } from '../socket.js'
 
 export const useRoom = (code) => {
   const [room, setRoom] = useState(null)
@@ -7,6 +8,8 @@ export const useRoom = (code) => {
   const [currentSong, setCurrentSong] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [live, setLive] = useState(false)
+  const [closed, setClosed] = useState(false)
 
   const applyState = (data) => {
     if (data.room) {
@@ -35,6 +38,21 @@ export const useRoom = (code) => {
     loadRoom()
   }, [code])
 
+  useEffect(() => {
+    const socket = createSocket()
+    socket.on('connect', () => {
+      socket.emit('join-room', code)
+      setLive(true)
+    })
+    socket.on('disconnect', () => setLive(false))
+    socket.on('connect_error', () => setLive(false))
+    socket.on('queue-updated', applyState)
+    socket.on('now-playing', applyState)
+    socket.on('room-closed', () => setClosed(true))
+    socket.io.on('reconnect', loadRoom)
+    return () => socket.disconnect()
+  }, [code])
+
   const addSong = async (url) => {
     applyState(await request(`/rooms/${code}/songs`, 'POST', { url }))
   }
@@ -55,5 +73,18 @@ export const useRoom = (code) => {
     await request(`/rooms/${code}`, 'DELETE')
   }
 
-  return { room, queue, currentSong, loading, error, addSong, vote, removeSong, playNext, closeRoom }
+  return {
+    room,
+    queue,
+    currentSong,
+    loading,
+    error,
+    live,
+    closed,
+    addSong,
+    vote,
+    removeSong,
+    playNext,
+    closeRoom
+  }
 }

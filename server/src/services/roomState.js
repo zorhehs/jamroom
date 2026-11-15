@@ -1,5 +1,6 @@
 import Song from '../models/Song.js'
 import { isHost } from '../middleware/room.js'
+import { emitToRoom } from '../socket.js'
 
 const queueOrder = { score: -1, createdAt: 1 }
 
@@ -41,4 +42,16 @@ export const getCurrentSong = async (room) => {
 
 export const findTopQueuedSong = (roomId) => {
   return Song.findOne({ room: roomId, status: 'queued' }).sort(queueOrder)
+}
+
+export const sendQueueUpdate = async (room) => {
+  const queue = await getQueue(room._id)
+  emitToRoom(room.code, 'queue-updated', { queue })
+  return queue
+}
+
+export const sendNowPlaying = async (room) => {
+  const currentSong = await getCurrentSong(room)
+  emitToRoom(room.code, 'now-playing', { currentSong })
+  return currentSong
 }
