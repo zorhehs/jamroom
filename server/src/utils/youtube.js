@@ -25,9 +25,11 @@ export const parseYoutubeId = (link) => {
   if (typeof link !== 'string') {
     return null
   }
+  const text = link.trim()
+  const fullLink = /^https?:\/\//i.test(text) ? text : `https://${text}`
   let url
   try {
-    url = new URL(link.trim())
+    url = new URL(fullLink)
   } catch (error) {
     return null
   }

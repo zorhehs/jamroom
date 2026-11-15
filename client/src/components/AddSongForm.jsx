@@ -23,8 +23,10 @@ const AddSongForm = ({ onAdd }) => {
       <label>
         Add a song
         <input
-          type="url"
+          type="text"
           inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           placeholder="Paste a YouTube link"

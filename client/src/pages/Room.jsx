@@ -64,7 +64,7 @@ const Room = () => {
       <NowPlaying song={currentSong} />
       <AddSongForm onAdd={addSong} />
 
-      <h3>Up next</h3>
+      <h3>Up next {queue.length > 0 && <span className="muted">({queue.length})</span>}</h3>
       {notice && <p className="error" role="alert">{notice}</p>}
       <SongList
         queue={queue}

@@ -81,67 +81,71 @@ const HostPlayer = () => {
   }
 
   return (
-    <section className="stack">
-      <div className="room-head">
-        <div>
-          <h2>{room.name}</h2>
-          <p className="muted">Host player <LiveBadge live={live} /></p>
+    <section className="host-layout">
+      <div className="stack">
+        <div className="room-head">
+          <div>
+            <h2>{room.name}</h2>
+            <p className="muted">Host player <LiveBadge live={live} /></p>
+          </div>
+          <div className="code code-large" aria-label="Room code">{room.code}</div>
         </div>
-        <div className="code code-large" aria-label="Room code">{room.code}</div>
-      </div>
 
-      {!started && (
-        <div className="card empty stack">
-          <p>Browsers block sound until you click, so start the music here.</p>
-          <button className="button button-primary" onClick={() => setStarted(true)}>
-            Start the music
-          </button>
-        </div>
-      )}
-
-      {started && currentSong && (
-        <div className="stack">
-          <YouTubePlayer
-            videoId={currentSong.youtubeId}
-            onEnded={() => advance('')}
-            onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
-          />
-          <div className="player-bar">
-            <div className="song-info">
-              <p className="label">Now playing</p>
-              <p className="song-title">{currentSong.title}</p>
-              <p className="song-meta">Added by {currentSong.addedBy.name}</p>
-            </div>
-            <button className="button" onClick={() => advance('')} disabled={skipping}>
-              {skipping ? 'Skipping...' : 'Skip'}
+        {!started && (
+          <div className="card empty stack">
+            <p>Browsers block sound until you click, so start the music here.</p>
+            <button className="button button-primary" onClick={() => setStarted(true)}>
+              Start the music
             </button>
           </div>
+        )}
+
+        {started && currentSong && (
+          <div className="stack">
+            <YouTubePlayer
+              videoId={currentSong.youtubeId}
+              onEnded={() => advance('')}
+              onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
+            />
+            <div className="player-bar">
+              <div className="song-info">
+                <p className="label">Now playing</p>
+                <p className="song-title">{currentSong.title}</p>
+                <p className="song-meta">Added by {currentSong.addedBy.name}</p>
+              </div>
+              <button className="button" onClick={() => advance('')} disabled={skipping}>
+                {skipping ? 'Skipping...' : 'Skip'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {started && !currentSong && (
+          <div className="card empty">
+            <p>Nothing to play.</p>
+            <p className="muted">The music starts as soon as someone adds a song.</p>
+          </div>
+        )}
+
+        {notice && <p className="notice" role="status">{notice}</p>}
+      </div>
+
+      <div className="stack">
+        <AddSongForm onAdd={addSong} />
+
+        <h3>Up next {queue.length > 0 && <span className="muted">({queue.length})</span>}</h3>
+        <SongList
+          queue={queue}
+          userId={user.id}
+          isHost={true}
+          onVote={(songId, value) => runAction(() => vote(songId, value))}
+          onRemove={(songId) => runAction(() => removeSong(songId))}
+        />
+
+        <div className="row">
+          <Link to={`/room/${room.code}`} className="button">Phone view</Link>
+          <button className="button button-danger" onClick={handleClose}>Close room</button>
         </div>
-      )}
-
-      {started && !currentSong && (
-        <div className="card empty">
-          <p>Nothing to play.</p>
-          <p className="muted">The music starts as soon as someone adds a song.</p>
-        </div>
-      )}
-
-      {notice && <p className="notice" role="status">{notice}</p>}
-
-      <AddSongForm onAdd={addSong} />
-
-      <h3>Up next</h3>
-      <SongList
-        queue={queue}
-        userId={user.id}
-        isHost={true}
-        onVote={(songId, value) => runAction(() => vote(songId, value))}
-        onRemove={(songId) => runAction(() => removeSong(songId))}
-      />
-
-      <div className="row">
-        <Link to={`/room/${room.code}`} className="button">Phone view</Link>
-        <button className="button button-danger" onClick={handleClose}>Close room</button>
       </div>
     </section>
   )

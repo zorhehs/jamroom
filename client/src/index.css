@@ -433,3 +433,60 @@ p {
   border-radius: 10px;
   color: var(--accent);
 }
+
+.steps {
+  margin: 24px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.steps strong {
+  color: var(--text);
+}
+
+.header-user .muted {
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.host-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.host-layout h2 {
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .page:has(.host-layout) {
+    max-width: 1200px;
+  }
+
+  .host-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero h1 {
+    font-size: 1.8rem;
+  }
+
+  .song-thumb {
+    width: 72px;
+  }
+
+  .code-large {
+    font-size: 1.2rem;
+  }
+}
