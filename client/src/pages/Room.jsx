@@ -75,7 +75,10 @@ const Room = () => {
       />
 
       {room.isHost && (
-        <button className="button button-danger" onClick={handleClose}>Close room</button>
+        <div className="row">
+          <Link to={`/room/${room.code}/host`} className="button button-primary">Open host player</Link>
+          <button className="button button-danger" onClick={handleClose}>Close room</button>
+        </div>
       )}
     </section>
   )

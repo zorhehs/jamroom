@@ -6,6 +6,7 @@ import Register from './pages/Register.jsx'
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Room from './pages/Room.jsx'
+import HostPlayer from './pages/HostPlayer.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 const App = () => {
@@ -19,6 +20,7 @@ const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/room/:code" element={<ProtectedRoute><Room /></ProtectedRoute>} />
+          <Route path="/room/:code/host" element={<ProtectedRoute><HostPlayer /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
