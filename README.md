@@ -1,0 +1,340 @@
+# JamRoom
+
+A collaborative music room. A host creates a room and gets a 6-character code. Friends join on their phones, add YouTube songs by link, and vote them up or down. The queue re-orders live for everyone, and the host's device plays the top song in a YouTube player and moves on automatically when it ends.
+
+Built for a Web Engineering course with the MERN stack: MongoDB Atlas, Express, React (Vite) and Node, plus Socket.IO for live updates.
+
+## Contents
+
+- [Setup on a Mac](#setup-on-a-mac)
+- [Running the app](#running-the-app)
+- [Demo data](#demo-data)
+- [Project layout](#project-layout)
+- [Architecture](#architecture)
+- [Data model](#data-model)
+- [REST API](#rest-api)
+- [Socket.IO events](#socketio-events)
+- [Rules enforced on the server](#rules-enforced-on-the-server)
+- [How JWT works here](#how-jwt-works-here)
+- [How Socket.IO works here](#how-socketio-works-here)
+- [Tests](#tests)
+- [Deployment](#deployment)
+
+## Setup on a Mac
+
+1. Install Node.js 20 or newer (this project was built on Node 26):
+
+   ```bash
+   brew install node
+   ```
+
+2. Install the packages for both halves of the project:
+
+   ```bash
+   npm --prefix server install
+   npm --prefix client install
+   ```
+
+3. Create a free MongoDB Atlas cluster, add a database user, allow your IP address under Network Access, and copy the connection string from Connect > Drivers.
+
+4. Create the server settings file and fill it in:
+
+   ```bash
+   cp server/.env.example server/.env
+   ```
+
+   | Variable | Meaning |
+   | --- | --- |
+   | `PORT` | Port for the API. 4000 is used because macOS reserves 5000 for AirPlay. |
+   | `MONGO_URI` | Atlas connection string, with `/jamroom` as the database name. |
+   | `JWT_SECRET` | Any long random string. It signs the login tokens. |
+   | `CLIENT_URL` | Address of the client, used for CORS. `http://localhost:5173` in development. |
+
+   `server/.env` is listed in `.gitignore` and must never be committed.
+
+## Running the app
+
+Open two terminal tabs in the project folder.
+
+```bash
+npm --prefix server run dev
+```
+
+```bash
+npm --prefix client run dev
+```
+
+Then open http://localhost:5173.
+
+To join from a phone, connect the phone to the same Wi-Fi and open the "Network" address that the client command prints, for example `http://192.168.1.20:5173`. The client forwards `/api` and `/socket.io` to the server, so the phone only needs to reach port 5173.
+
+## Demo data
+
+```bash
+npm --prefix server run seed
+```
+
+This creates three demo accounts and a room with five songs and some votes. Running it again resets the demo data and leaves everything else alone.
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Demo Host | `host@jamroom.demo` | `demo1234` |
+| Demo Sara | `sara@jamroom.demo` | `demo1234` |
+| Demo Ali | `ali@jamroom.demo` | `demo1234` |
+
+Room code: `JAMMER`
+
+## Project layout
+
+```
+jamroom/
+  client/                 React app (Vite)
+    src/
+      api.js              fetch helper that adds the JWT
+      socket.js           Socket.IO connection
+      context/            AuthContext (current user, login, logout)
+      hooks/useRoom.js    room state, REST actions and live events
+      components/         Header, SongList, AddSongForm, YouTubePlayer ...
+      pages/              Home, Register, Login, Dashboard, Room, HostPlayer
+  server/                 Express API
+    src/
+      server.js           starts HTTP + Socket.IO after connecting to MongoDB
+      app.js              Express app (also used by the tests)
+      socket.js           Socket.IO setup and JWT handshake
+      config/db.js        Mongoose connection
+      models/             User, Room, Song
+      middleware/         auth, room lookup, host check, error handler
+      routes/             auth, rooms, songs, health
+      services/           queue sorting and broadcasting
+      utils/              JWT, room codes, YouTube link parsing, HttpError
+      seed.js             demo data
+    tests/                Jest + Supertest
+  docs/
+    manual-test-checklist.md
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browsers
+    Phone[Guest phones<br/>Room page]
+    Host[Host laptop<br/>Host Player page]
+  end
+
+  subgraph Server[Node server on port 4000]
+    API[Express REST API]
+    IO[Socket.IO]
+  end
+
+  DB[(MongoDB Atlas)]
+  YT[YouTube<br/>oEmbed + IFrame player]
+
+  Phone -- "REST with JWT: add song, vote" --> API
+  Host -- "REST with JWT: next, remove, close" --> API
+  API -- Mongoose --> DB
+  API -- "title + thumbnail lookup" --> YT
+  API -- "after every change" --> IO
+  IO -- "queue-updated, now-playing" --> Phone
+  IO -- "queue-updated, now-playing" --> Host
+  Host -- "plays video" --> YT
+```
+
+Every change goes through the REST API, which checks the rules, saves to MongoDB, and then tells Socket.IO to broadcast the new queue to everyone in that room. The sockets only carry updates out; they never accept changes. That keeps all the rules in one place.
+
+## Data model
+
+```mermaid
+erDiagram
+  USER ||--o{ ROOM : hosts
+  USER ||--o{ SONG : adds
+  ROOM ||--o{ SONG : contains
+  ROOM |o--o| SONG : "currentSong"
+
+  USER {
+    ObjectId _id
+    string name
+    string email "unique"
+    string passwordHash "bcrypt"
+    date createdAt
+  }
+  ROOM {
+    ObjectId _id
+    string code "6 chars, unique"
+    string name
+    ObjectId host "User"
+    ObjectId currentSong "Song or null"
+    date createdAt
+  }
+  SONG {
+    ObjectId _id
+    ObjectId room "Room"
+    string youtubeId
+    string title
+    string thumbnail
+    ObjectId addedBy "User"
+    array votes "user + value (1 or -1)"
+    number score
+    string status "queued, playing, played"
+    date createdAt
+  }
+```
+
+`score` is stored on the song (the sum of its votes) so the queue can be sorted by the database with `score` descending, then `createdAt` ascending.
+
+## REST API
+
+All routes start with `/api`. Every error has the same shape: `{ "error": "message" }`.
+
+| Method | Path | Who | What it does |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | anyone | Create an account. Returns `{ token, user }`. |
+| POST | `/auth/login` | anyone | Log in. Returns `{ token, user }`. |
+| GET | `/auth/me` | logged in | Return the current user. |
+| GET | `/rooms` | logged in | List the rooms you host. |
+| POST | `/rooms` | logged in | Create a room. You become the host. |
+| GET | `/rooms/:code` | logged in | Room details, queue and current song. |
+| DELETE | `/rooms/:code` | host only | Close the room and delete its songs. |
+| POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`. |
+| POST | `/rooms/:code/next` | host only | Mark the current song as played and play the top queued song. |
+| POST | `/songs/:id/vote` | logged in | Vote. Body: `{ value: 1 }` or `{ value: -1 }`. |
+| DELETE | `/songs/:id` | host, or whoever added it | Remove a queued song. |
+| GET | `/health` | anyone | Server and database status. |
+
+`GET /rooms` is not in the original brief; it was added because the dashboard needs it for the "My rooms" list.
+
+Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allowed), 404 (not found), 409 (duplicate), 502 (YouTube unreachable).
+
+## Socket.IO events
+
+| Direction | Event | Payload | When |
+| --- | --- | --- | --- |
+| client to server | `join-room` | room code | After connecting, and again after every reconnect. |
+| server to client | `queue-updated` | `{ queue }` | After any add, vote, remove or next. |
+| server to client | `now-playing` | `{ currentSong }` | When the host starts or skips a song. |
+| server to client | `room-closed` | `{}` | When the host closes the room. |
+
+## Rules enforced on the server
+
+- Login is required for everything except register, login and health.
+- Queue order is highest score first; the earliest added song wins a tie.
+- One vote per user per song. Voting again replaces the earlier vote.
+- Only the host can skip, close the room, or remove any song. Someone who added a song may remove their own.
+- Links must be YouTube links (`youtube.com/watch`, `youtu.be`, `shorts`, `embed`, `live`, `music.youtube.com`).
+- A song that is already queued or playing in a room cannot be added again.
+- Title and thumbnail come from YouTube's oEmbed endpoint, which needs no API key. A video that oEmbed reports as not embeddable is rejected when it is added. If a video still fails in the player, the host player skips it and shows a notice.
+- Passwords are hashed with bcrypt. Tokens expire after 7 days.
+
+## How JWT works here
+
+A JSON Web Token is a signed string that proves who you are without the server keeping a session.
+
+1. You register or log in. The server checks the password with bcrypt and creates a token containing your user id, signed with `JWT_SECRET`, valid for 7 days (`server/src/utils/token.js`).
+2. The client stores the token in `localStorage` and sends it with every request in the header `Authorization: Bearer <token>` (`client/src/api.js`).
+3. The `requireAuth` middleware verifies the signature, loads the user, and puts it on `req.user` (`server/src/middleware/auth.js`). If the token is missing, changed or expired, the request gets a 401.
+4. The token is signed, not encrypted. Anyone can read the user id inside it, but nobody can change it without the secret, because the signature would no longer match.
+
+## How Socket.IO works here
+
+HTTP is request and response: the server cannot speak first. Socket.IO keeps one connection open per browser so the server can push messages at any time.
+
+1. When a room page opens, the client connects and sends its JWT in the handshake (`client/src/socket.js`).
+2. The server verifies the token before accepting the connection (`server/src/socket.js`). A bad token is refused.
+3. The client emits `join-room` with the room code. The server puts that socket into a Socket.IO "room" named after the code.
+4. Whenever a REST route changes a queue, it calls `emitToRoom(code, 'queue-updated', { queue })`. Every socket in that room receives the new queue and React re-renders the list.
+5. If the connection drops, Socket.IO reconnects by itself. The client then joins the room again and reloads the queue, so nothing is missed.
+
+## Tests
+
+The server tests use Jest and Supertest. They run against an in-memory MongoDB (`mongodb-memory-server`), so they never touch the Atlas database, and YouTube's oEmbed call is replaced with a fake.
+
+```bash
+npm --prefix server test
+```
+
+The first run downloads a MongoDB binary and can take a minute.
+
+Result on 15 November 2026:
+
+```
+PASS tests/songs.test.js
+  adding songs
+    ✓ adding a song requires login
+    ✓ a logged in guest can add a song
+    ✓ short youtu.be links are accepted
+    ✓ a link that is not YouTube is rejected
+    ✓ the same song cannot be added twice to one room
+  voting rules
+    ✓ voting requires login
+    ✓ an upvote raises the score by one
+    ✓ voting twice the same way counts only once
+    ✓ a new vote replaces the previous vote
+    ✓ votes from different users add up
+    ✓ a vote other than 1 or -1 is rejected
+    ✓ the queue is ordered by score, then by earliest added
+  removing songs
+    ✓ another guest cannot remove the song
+    ✓ the person who added the song can remove it
+    ✓ the host can remove any song
+
+PASS tests/rooms.test.js
+  rooms
+    ✓ creating a room requires login
+    ✓ a new room gets a 6 character code without confusing characters
+    ✓ a guest can open a room by its code in any letter case
+    ✓ an unknown code returns 404
+  host-only protection
+    ✓ a guest cannot close the room
+    ✓ the host can close the room
+    ✓ a guest cannot skip to the next song
+    ✓ the host can play the top song and it leaves the queue
+    ✓ next with an empty queue clears the current song
+
+PASS tests/auth.test.js
+  registration
+    ✓ creates an account and returns a token
+    ✓ stores a bcrypt hash instead of the password
+    ✓ rejects an email that is already registered
+    ✓ rejects an invalid email
+    ✓ rejects a short password
+    ✓ rejects a missing name
+  login
+    ✓ returns a token for the correct password
+    ✓ rejects a wrong password
+    ✓ rejects an unknown email
+    ✓ rejects missing fields
+  current user
+    ✓ returns the user for a valid token
+    ✓ rejects a request without a token
+    ✓ rejects a made-up token
+
+Test Suites: 3 passed, 3 total
+Tests:       37 passed, 37 total
+Snapshots:   0 total
+Ran all test suites.
+```
+
+Manual tests for the screens, live updates and the player are in [docs/manual-test-checklist.md](docs/manual-test-checklist.md).
+
+## Deployment
+
+The plan uses free tiers. Limits were checked on 15 November 2026 from each provider's own documentation; check again before relying on them.
+
+| Part | Host | Free-plan limits that matter |
+| --- | --- | --- |
+| Server (API + Socket.IO) | Render web service, Free | Spins down after 15 minutes without traffic and takes about a minute to wake. 750 instance hours per month. WebSockets supported. |
+| Client (static files) | Render static site | Free; counts against the workspace's monthly bandwidth and build minutes. |
+| Database | MongoDB Atlas Free cluster | 0.5 GB storage, 500 connections, one free cluster per project, pauses after 30 days of inactivity. |
+
+Vercel's free Hobby plan would also host the client, but it cannot host the Socket.IO server, so Render is used for both to keep everything in one place.
+
+Steps:
+
+1. Push the repository to GitHub.
+2. In Atlas, make sure Network Access allows `0.0.0.0/0`, because Render's free services do not have a fixed IP address.
+3. On Render, create a **Web Service** from the repository. Root directory `server`, build command `npm install`, start command `npm start`, instance type Free.
+4. Add the environment variables `MONGO_URI`, `JWT_SECRET` and `CLIENT_URL` (set `CLIENT_URL` after step 6). Render sets `PORT` itself.
+5. On Render, create a **Static Site** from the same repository. Root directory `client`, build command `npm install && npm run build`, publish directory `dist`.
+6. On the static site, add the environment variable `VITE_API_URL` with the web service's address, for example `https://jamroom-api.onrender.com`, and add a rewrite rule from `/*` to `/index.html` so React Router links work on reload.
+7. Put the static site's address into the web service's `CLIENT_URL` and redeploy the web service.
+8. Open the static site, register, and create a room. Open the site a minute before a demo so the free server is awake.

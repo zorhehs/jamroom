@@ -1,0 +1,59 @@
+# Manual test checklist
+
+Run through this with the server and client running (see the README). Use two browsers: a normal window for the host and a private window for the guest. Tick each box when the expected result appears.
+
+Start by loading the demo data:
+
+```bash
+npm --prefix server run seed
+```
+
+## Accounts
+
+- [ ] 1. Open http://localhost:5173. The home page shows the JamRoom name, three steps and two buttons.
+- [ ] 2. Click "Create an account" and submit a password of 3 characters. The form refuses it.
+- [ ] 3. Register with a new name, email and a 6+ character password. You land on the dashboard and your name is in the header.
+- [ ] 4. Reload the page. You are still logged in.
+- [ ] 5. Click "Log out", then try to open http://localhost:5173/dashboard. You are sent to the login page.
+- [ ] 6. Log in with the right email and a wrong password. The message "Wrong email or password" appears.
+- [ ] 7. Register again with the same email. The message "An account with this email already exists" appears.
+
+## Rooms
+
+- [ ] 8. Log in as `host@jamroom.demo` / `demo1234`. "Demo Party" with code `JAMMER` is listed under "My rooms".
+- [ ] 9. Create a room called "Test room". The room page opens and shows a 6-character code with no O, 0, I or 1.
+- [ ] 10. In the private window, log in as `sara@jamroom.demo` / `demo1234` and join with the code `ZZZZZZ`. The message "No room found with that code" appears.
+- [ ] 11. Join with `jammer` in lower case. The Demo Party room opens and says "Hosted by Demo Host".
+- [ ] 12. As Sara, check that there is no "Close room" or "Open host player" button.
+
+## Songs and votes
+
+- [ ] 13. As Sara, paste `https://vimeo.com/123` and add it. The message "Please paste a valid YouTube link" appears.
+- [ ] 14. As Sara, paste `https://youtu.be/dQw4w9WgXcQ`. The message "This song is already in the room" appears.
+- [ ] 15. As Sara, add `https://www.youtube.com/watch?v=hT_nvWreIhg`. It appears at the bottom of the queue with its title and thumbnail.
+- [ ] 16. Look at the host window without reloading. The new song is already there.
+- [ ] 17. As Sara, upvote the song you added. Its score goes up by one and the button turns lime.
+- [ ] 18. As Sara, press upvote on it again. The score does not change.
+- [ ] 19. As Sara, downvote the same song. The score drops by two, because the downvote replaced the upvote.
+- [ ] 20. As the host, upvote "Ed Sheeran - Shape of You". Its score becomes 1 but it stays below "Despacito" (also 1), because the earlier song wins a tie. Now upvote it as Sara too: it moves above "Despacito" in both windows.
+- [ ] 21. As Sara, check that "Remove" shows only on songs Sara added. Remove your own song; it disappears in both windows.
+
+## Host player
+
+- [ ] 22. As the host, open Demo Party and click "Open host player", then "Start the music". The top song starts playing with sound.
+- [ ] 23. In Sara's window, "Now playing" shows the same song and it has left the queue.
+- [ ] 24. Click "Skip". The next song by score starts, and Sara's window updates.
+- [ ] 25. Drag the video to its last few seconds. When it ends, the next song starts by itself.
+- [ ] 26. As the host, remove a song that Sara added. It disappears in both windows.
+- [ ] 27. Skip until the queue is empty. The player shows "Nothing to play". Add a song as Sara; it starts playing on the host without any click.
+
+## Host-only protection and closing
+
+- [ ] 28. As Sara, open http://localhost:5173/room/JAMMER/host. You are sent back to the normal room page.
+- [ ] 29. Stop the server (Ctrl+C in its terminal). Both room pages show "Reconnecting...". Start it again; they return to "Live".
+- [ ] 30. As the host, click "Close room" and confirm. The host returns to the dashboard and Sara sees "This room has been closed".
+
+## Phone and layout
+
+- [ ] 31. Open the "Network" address printed by the client on a phone on the same Wi-Fi, log in, and join a room. Everything fits the screen without sideways scrolling and the vote buttons are easy to tap.
+- [ ] 32. On a laptop, widen the host player window. The player and the queue sit side by side.
