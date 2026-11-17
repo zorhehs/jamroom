@@ -144,3 +144,36 @@ describe('joining and invites', () => {
     expect(response.body).toHaveProperty('address')
   })
 })
+
+describe('played history', () => {
+  test('songs that finished playing appear in the history, newest first', async () => {
+    await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    await addSong(guest.token, room.code, 'bbbbbbbbbbb')
+    const next = () => request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+    await next()
+    await next()
+    const response = await next()
+
+    expect(response.body.currentSong).toBeNull()
+    expect(response.body.history.map((song) => song.youtubeId)).toEqual(['bbbbbbbbbbb', 'aaaaaaaaaaa'])
+  })
+
+  test('opening a room includes its history', async () => {
+    await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+    const response = await request(app).get(`/api/rooms/${room.code}`).set('Authorization', `Bearer ${guest.token}`)
+
+    expect(response.body.history).toHaveLength(1)
+    expect(response.body.history[0].status).toBe('played')
+  })
+
+  test('a played song can be added again', async () => {
+    await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+    const response = await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+
+    expect(response.status).toBe(201)
+  })
+})

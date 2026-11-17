@@ -1,6 +1,7 @@
 import Icon from './Icon.jsx'
+import ProgressBar from './ProgressBar.jsx'
 
-const NowPlaying = ({ song }) => {
+const NowPlaying = ({ song, playback }) => {
   if (!song) {
     return (
       <div className="now now-empty">
@@ -16,6 +17,8 @@ const NowPlaying = ({ song }) => {
     )
   }
 
+  const showProgress = playback && playback.songId === song.id && playback.duration > 0
+
   return (
     <div className="now">
       <div className="now-backdrop" style={{ backgroundImage: `url(${song.thumbnail})` }} />
@@ -27,6 +30,7 @@ const NowPlaying = ({ song }) => {
         </p>
         <p className="now-title">{song.title}</p>
         <p className="now-meta">Added by {song.addedBy.name}</p>
+        {showProgress && <ProgressBar playback={playback} />}
       </div>
     </div>
   )

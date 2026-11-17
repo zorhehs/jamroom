@@ -150,7 +150,7 @@ flowchart LR
   Host -- "plays video" --> YT
 ```
 
-Every change goes through the REST API, which checks the rules, saves to MongoDB, and then tells Socket.IO to broadcast the new queue to everyone in that room. The sockets only carry updates out; they never accept changes. That keeps all the rules in one place.
+Every change goes through the REST API, which checks the rules, saves to MongoDB, and then tells Socket.IO to broadcast the new queue to everyone in that room. Sockets never change saved data. The one thing they accept is the host player's playback position, which is not stored in the database: the server checks that it comes from the host and relays it so guests can show a progress bar.
 
 ## Data model
 
@@ -188,6 +188,7 @@ erDiagram
     array votes "user + value (1 or -1)"
     number score
     string status "queued, playing, played"
+    date playedAt "set when it finishes"
     date createdAt
   }
 ```
@@ -205,7 +206,7 @@ All routes start with `/api`. Every error has the same shape: `{ "error": "messa
 | GET | `/auth/me` | logged in | Return the current user. |
 | GET | `/rooms` | logged in | Rooms you host (`rooms`) and rooms you have joined (`joinedRooms`). |
 | POST | `/rooms` | logged in | Create a room. You become the host. |
-| GET | `/rooms/:code` | logged in | Room details, queue and current song. |
+| GET | `/rooms/:code` | logged in | Room details, queue, current song and recently played songs. |
 | POST | `/rooms/:code/join` | logged in | Same as GET, and records you as a member so the room shows on your dashboard. |
 | DELETE | `/rooms/:code` | host only | Close the room and delete its songs. |
 | POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`. |
@@ -225,7 +226,11 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 | --- | --- | --- | --- |
 | client to server | `join-room` | room code | After connecting, and again after every reconnect. |
 | server to client | `queue-updated` | `{ queue }` | After any add, vote, remove or next. |
-| server to client | `now-playing` | `{ currentSong }` | When the host starts or skips a song. |
+| server to client | `now-playing` | `{ currentSong, history }` | When the host starts or skips a song. |
+| server to client | `presence` | `{ people: [{ id, name }] }` | When someone opens or leaves the room. |
+| server to client | `activity` | `{ id, actorId, type, text }` | Short notices: someone joined, added or upvoted a song, the host removed a song, a new song started. |
+| client to server | `playback` | `{ songId, position, duration, playing }` | The host player, every 3 seconds and whenever it pauses or resumes. Ignored unless it comes from the host. |
+| server to client | `playback` | same, plus `savedAt` | Relayed to everyone else in the room, and sent to anyone who joins later. |
 | server to client | `room-closed` | `{}` | When the host closes the room. |
 
 ## Rules enforced on the server
@@ -238,6 +243,8 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 - A song that is already queued or playing in a room cannot be added again.
 - Title and thumbnail come from YouTube's oEmbed endpoint, which needs no API key. A video that oEmbed reports as not embeddable is rejected when it is added. If a video still fails in the player, the host player skips it and shows a notice.
 - Passwords are hashed with bcrypt. Tokens expire after 7 days.
+- Only the host's socket can send playback progress; the same message from a guest is ignored.
+- Songs that finished playing are kept as history (newest first, last 10) and can be added again.
 
 ## How JWT works here
 
@@ -256,7 +263,9 @@ HTTP is request and response: the server cannot speak first. Socket.IO keeps one
 2. The server verifies the token before accepting the connection (`server/src/socket.js`). A bad token is refused.
 3. The client emits `join-room` with the room code. The server puts that socket into a Socket.IO "room" named after the code.
 4. Whenever a REST route changes a queue, it calls `emitToRoom(code, 'queue-updated', { queue })`. Every socket in that room receives the new queue and React re-renders the list.
-5. If the connection drops, Socket.IO reconnects by itself. The client then joins the room again and reloads the queue, so nothing is missed.
+5. The server also keeps track of which sockets are in each room, so it can tell everyone who is listening right now (`presence`) and send short notices such as "Sara added Despacito" (`activity`).
+6. The host player reports its position every few seconds. The server forwards it only if that socket belongs to the host, remembers the last value for people who join later, and every guest's progress bar counts forward on its own between updates.
+7. If the connection drops, Socket.IO reconnects by itself. The client then joins the room again and reloads the queue, so nothing is missed.
 
 ## Tests
 

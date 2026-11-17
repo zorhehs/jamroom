@@ -1,6 +1,7 @@
 import LiveBadge from './LiveBadge.jsx'
+import People from './People.jsx'
 
-const RoomHead = ({ room, live, subtitle }) => {
+const RoomHead = ({ room, live, people, subtitle }) => {
   return (
     <div className="room-head">
       <p className="label">{subtitle}</p>
@@ -9,6 +10,7 @@ const RoomHead = ({ room, live, subtitle }) => {
         Hosted by {room.isHost ? 'you' : room.host.name}
         <LiveBadge live={live} />
       </p>
+      <People people={people} hostId={String(room.host.id)} />
     </div>
   )
 }

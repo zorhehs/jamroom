@@ -17,6 +17,7 @@ const songSchema = new mongoose.Schema({
   votes: [voteSchema],
   score: { type: Number, default: 0 },
   status: { type: String, enum: ['queued', 'playing', 'played'], default: 'queued' },
+  playedAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now }
 })
 

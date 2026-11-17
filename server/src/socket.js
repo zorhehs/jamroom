@@ -3,21 +3,106 @@ import Room from './models/Room.js'
 import { findUserByToken } from './middleware/auth.js'
 
 let io = null
+const lastPlayback = new Map()
+
+export const emitToRoom = (code, event, data) => {
+  if (io) {
+    io.to(code).emit(event, data)
+  }
+}
+
+export const sendActivity = (code, user, text, type = 'info') => {
+  emitToRoom(code, 'activity', {
+    id: `${Date.now()}-${Math.random()}`,
+    actorId: String(user.id),
+    type,
+    text
+  })
+}
+
+export const clearPlayback = (code) => {
+  lastPlayback.delete(code)
+}
 
 const checkToken = async (socket, next) => {
   const user = await findUserByToken(socket.handshake.auth.token)
   if (!user) {
     return next(new Error('Please log in first'))
   }
-  socket.user = user
+  socket.data.user = { id: String(user._id), name: user.name }
   next()
+}
+
+const listPeople = async (code) => {
+  const sockets = await io.in(code).fetchSockets()
+  const people = new Map()
+  for (const item of sockets) {
+    people.set(item.data.user.id, item.data.user)
+  }
+  return [...people.values()]
+}
+
+const sendPresence = async (code) => {
+  emitToRoom(code, 'presence', { people: await listPeople(code) })
+}
+
+const playbackNow = (playback) => {
+  if (!playback.playing) {
+    return playback
+  }
+  const secondsPassed = (Date.now() - playback.savedAt) / 1000
+  return { ...playback, position: Math.min(playback.position + secondsPassed, playback.duration) }
 }
 
 const joinRoom = async (socket, code) => {
   const roomCode = String(code).toUpperCase()
-  const roomExists = await Room.exists({ code: roomCode })
-  if (roomExists) {
-    socket.join(roomCode)
+  const room = await Room.findOne({ code: roomCode })
+  if (!room) {
+    return
+  }
+  const user = socket.data.user
+  const people = await listPeople(roomCode)
+  const alreadyHere = people.some((person) => person.id === user.id)
+
+  socket.join(roomCode)
+  socket.data.roomCode = roomCode
+  socket.data.isHost = room.host.equals(user.id)
+
+  if (!alreadyHere) {
+    sendActivity(roomCode, user, `${user.name} joined`, 'joined')
+  }
+  await sendPresence(roomCode)
+  if (lastPlayback.has(roomCode)) {
+    socket.emit('playback', playbackNow(lastPlayback.get(roomCode)))
+  }
+}
+
+const isPositiveNumber = (value) => {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+const relayPlayback = (socket, data) => {
+  const code = socket.data.roomCode
+  if (!code || !socket.data.isHost || !data) {
+    return
+  }
+  if (!isPositiveNumber(data.position) || !isPositiveNumber(data.duration) || typeof data.songId !== 'string') {
+    return
+  }
+  const playback = {
+    songId: data.songId,
+    position: data.position,
+    duration: data.duration,
+    playing: data.playing === true,
+    savedAt: Date.now()
+  }
+  lastPlayback.set(code, playback)
+  socket.to(code).emit('playback', playback)
+}
+
+const leaveRoom = async (socket) => {
+  if (socket.data.roomCode) {
+    await sendPresence(socket.data.roomCode)
   }
 }
 
@@ -26,11 +111,11 @@ export const setupSocket = (server) => {
   io.use(checkToken)
   io.on('connection', (socket) => {
     socket.on('join-room', (code) => joinRoom(socket, code))
+    socket.on('playback', (data) => relayPlayback(socket, data))
+    socket.on('disconnect', () => leaveRoom(socket))
   })
 }
 
-export const emitToRoom = (code, event, data) => {
-  if (io) {
-    io.to(code).emit(event, data)
-  }
+export const closeSocket = () => {
+  return new Promise((resolve) => io.close(resolve))
 }

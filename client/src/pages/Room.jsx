@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import AddSongForm from '../components/AddSongForm.jsx'
+import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
 import InviteCard from '../components/InviteCard.jsx'
 import Loading from '../components/Loading.jsx'
@@ -11,12 +12,30 @@ import QueueSection from '../components/QueueSection.jsx'
 import RoomClosed from '../components/RoomClosed.jsx'
 import RoomError from '../components/RoomError.jsx'
 import RoomHead from '../components/RoomHead.jsx'
+import Toasts from '../components/Toasts.jsx'
 
 const Room = () => {
   const { code } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { room, queue, currentSong, loading, error, live, closed, addSong, vote, removeSong, closeRoom } = useRoom(code)
+  const {
+    room,
+    queue,
+    currentSong,
+    history,
+    people,
+    playback,
+    toasts,
+    removeToast,
+    loading,
+    error,
+    live,
+    closed,
+    addSong,
+    vote,
+    removeSong,
+    closeRoom
+  } = useRoom(code, user.id)
   const [notice, setNotice] = useState('')
 
   const runAction = async (action) => {
@@ -50,12 +69,13 @@ const Room = () => {
 
   return (
     <section className="room-layout">
+      <Toasts toasts={toasts} onClose={removeToast} />
       <div className="area-head">
-        <RoomHead room={room} live={live} subtitle="Room" />
+        <RoomHead room={room} live={live} people={people} subtitle="Room" />
       </div>
 
       <div className="area-now">
-        <NowPlaying song={currentSong} />
+        <NowPlaying song={currentSong} playback={playback} />
       </div>
 
       <div className="area-add">
@@ -75,6 +95,10 @@ const Room = () => {
 
       <div className="area-invite">
         <InviteCard room={room} showQr={false} />
+      </div>
+
+      <div className="area-history">
+        <History history={history} onAddAgain={addSong} />
       </div>
 
       {room.isHost && (

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import AddSongForm from '../components/AddSongForm.jsx'
+import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
 import InviteCard from '../components/InviteCard.jsx'
 import Loading from '../components/Loading.jsx'
@@ -10,6 +11,7 @@ import QueueSection from '../components/QueueSection.jsx'
 import RoomClosed from '../components/RoomClosed.jsx'
 import RoomError from '../components/RoomError.jsx'
 import RoomHead from '../components/RoomHead.jsx'
+import Toasts from '../components/Toasts.jsx'
 import YouTubePlayer from '../components/YouTubePlayer.jsx'
 
 const StartPanel = ({ nextSong, onStart }) => {
@@ -39,11 +41,39 @@ const HostPlayer = () => {
   const { code } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { room, queue, currentSong, loading, error, live, closed, addSong, vote, removeSong, playNext, closeRoom } = useRoom(code)
+  const {
+    room,
+    queue,
+    currentSong,
+    history,
+    people,
+    toasts,
+    removeToast,
+    loading,
+    error,
+    live,
+    closed,
+    addSong,
+    vote,
+    removeSong,
+    playNext,
+    closeRoom,
+    sendPlayback
+  } = useRoom(code, user.id)
   const [started, setStarted] = useState(false)
   const [notice, setNotice] = useState('')
   const [skipping, setSkipping] = useState(false)
   const busyRef = useRef(false)
+  const lastSentRef = useRef({ time: 0, playing: null })
+
+  const handleProgress = (progress) => {
+    const now = Date.now()
+    const playingChanged = progress.playing !== lastSentRef.current.playing
+    if (playingChanged || now - lastSentRef.current.time > 3000) {
+      sendPlayback({ songId: currentSong.id, ...progress })
+      lastSentRef.current = { time: now, playing: progress.playing }
+    }
+  }
 
   const advance = async (message) => {
     if (busyRef.current) {
@@ -101,8 +131,9 @@ const HostPlayer = () => {
 
   return (
     <section className="host-layout">
+      <Toasts toasts={toasts} onClose={removeToast} />
       <div className="area-head">
-        <RoomHead room={room} live={live} subtitle="Host player" />
+        <RoomHead room={room} live={live} people={people} subtitle="Host player" />
       </div>
 
       <div className="area-player">
@@ -113,6 +144,7 @@ const HostPlayer = () => {
             <YouTubePlayer
               videoId={currentSong.youtubeId}
               onEnded={() => advance('')}
+              onProgress={handleProgress}
               onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
             />
             <div className="player-bar">
@@ -151,6 +183,10 @@ const HostPlayer = () => {
           <Icon name="door" size={18} />
           Close room
         </button>
+      </div>
+
+      <div className="area-history">
+        <History history={history} onAddAgain={addSong} />
       </div>
 
       <div className="area-add">

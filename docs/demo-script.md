@@ -31,7 +31,7 @@
 
 **0:30 to 1:00, host creates a room.** In the Host window, type "Demo night" under "Host a room" and click "Create room". The host player opens with the code and a QR code. Point at the code: "No O, 0, I or 1, so nobody misreads it."
 
-**1:00 to 1:30, two guests join.** Scan the QR code with your phone (Ali): it opens the room straight away. In Sara's window, type the code in lower case on the dashboard and click "Join room". Point at the green "Live" badge: "That is the Socket.IO connection, opened with the user's JWT."
+**1:00 to 1:30, two guests join.** Scan the QR code with your phone (Ali): it opens the room straight away. In Sara's window, type the code in lower case on the dashboard and click "Join room". Point at the green "Live" badge and the avatars: "That is the Socket.IO connection, opened with the user's JWT. The server knows who is in the room, so everyone sees who is listening, and the host got a notice when each friend joined."
 
 **1:30 to 2:30, songs added.**
 - Sara pastes `https://www.youtube.com/watch?v=dQw4w9WgXcQ` and adds it. Show that it appears in all three windows without reloading.
@@ -48,8 +48,8 @@
 
 **3:15 to 4:00, host player and skip.**
 - In the Host window click "Start the music". "Browsers block sound until a click, which is why this button exists." The top song plays.
-- Point at Sara's window: "Now playing" changed and the song left her queue.
-- Click "Skip". The next song starts on the host and every window updates. "When a song ends on its own the player moves on by itself, and a video that cannot be embedded is skipped with a notice."
+- Point at Sara's window: "Now playing" changed, the song left her queue, and her progress bar follows the host's video. "Only the host's socket is allowed to send the position; the server ignores it from anyone else."
+- Click "Skip". The next song starts on the host, every window updates, and the skipped song moves to "Recently played". "When a song ends on its own the player moves on by itself, and a video that cannot be embedded is skipped with a notice."
 
 **4:00 to 4:30, a refused host-only action.**
 - In Sara's window, point out that she has no Skip, Close or host player button.
@@ -67,7 +67,7 @@
   ```
 
 **4:30 to 5:00, tests and close.**
-- Show the result: 37 tests passing across registration, login, voting rules and host-only protection. "They run against an in-memory MongoDB, so they never touch the real database."
+- Show the result: 55 tests passing across registration, login, voting rules, host-only protection and the live Socket.IO events. "They run against an in-memory MongoDB, so they never touch the real database."
 - In the Host window click "Close room" and confirm. Sara and Ali both see "This room has been closed".
 
 ## If something goes wrong

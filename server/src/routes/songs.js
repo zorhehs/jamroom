@@ -4,6 +4,7 @@ import Song from '../models/Song.js'
 import { requireAuth } from '../middleware/auth.js'
 import { isHost } from '../middleware/room.js'
 import { sendQueueUpdate } from '../services/roomState.js'
+import { sendActivity } from '../socket.js'
 import { HttpError } from '../utils/HttpError.js'
 
 const router = Router()
@@ -34,10 +35,16 @@ router.post('/:id/vote', loadSong, async (req, res) => {
     throw new HttpError(400, 'You can only vote on songs in the queue')
   }
 
+  const previousVote = song.votes.find((vote) => vote.user.equals(req.user._id))
   song.votes = song.votes.filter((vote) => !vote.user.equals(req.user._id))
   song.votes.push({ user: req.user._id, value: body.value })
   song.score = addUpVotes(song.votes)
   await song.save()
+
+  const isNewUpvote = body.value === 1 && (!previousVote || previousVote.value !== 1)
+  if (isNewUpvote) {
+    sendActivity(req.room.code, req.user, `${req.user.name} upvoted ${song.title}`, 'upvoted')
+  }
 
   res.json({ queue: await sendQueueUpdate(req.room) })
 })
@@ -53,6 +60,9 @@ router.delete('/:id', loadSong, async (req, res) => {
   }
 
   await song.deleteOne()
+  if (!addedByUser) {
+    sendActivity(req.room.code, req.user, `${req.user.name} removed ${song.title}`, 'removed')
+  }
   res.json({ queue: await sendQueueUpdate(req.room) })
 })
 

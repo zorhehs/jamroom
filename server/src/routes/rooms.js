@@ -7,11 +7,12 @@ import {
   toPublicRoom,
   getQueue,
   getCurrentSong,
+  getHistory,
   findTopQueuedSong,
   sendQueueUpdate,
   sendNowPlaying
 } from '../services/roomState.js'
-import { emitToRoom } from '../socket.js'
+import { emitToRoom, sendActivity, clearPlayback } from '../socket.js'
 import { HttpError } from '../utils/HttpError.js'
 import { createRoomCode } from '../utils/roomCode.js'
 import { parseYoutubeId, fetchVideoInfo } from '../utils/youtube.js'
@@ -32,7 +33,8 @@ const sendRoomState = async (req, res) => {
   res.json({
     room: toPublicRoom(req.room, req.user),
     queue: await getQueue(req.room._id),
-    currentSong: await getCurrentSong(req.room)
+    currentSong: await getCurrentSong(req.room),
+    history: await getHistory(req.room._id)
   })
 }
 
@@ -72,6 +74,7 @@ router.post('/:code/join', loadRoom, recordMember, sendRoomState)
 router.delete('/:code', loadRoom, requireHost, async (req, res) => {
   await Song.deleteMany({ room: req.room._id })
   await req.room.deleteOne()
+  clearPlayback(req.room.code)
   emitToRoom(req.room.code, 'room-closed', {})
   res.json({ message: 'Room closed' })
 })
@@ -100,13 +103,14 @@ router.post('/:code/songs', loadRoom, async (req, res) => {
     thumbnail: info.thumbnail,
     addedBy: req.user._id
   })
+  sendActivity(req.room.code, req.user, `${req.user.name} added ${info.title}`, 'added')
   res.status(201).json({ queue: await sendQueueUpdate(req.room) })
 })
 
 router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
   const room = req.room
   if (room.currentSong) {
-    await Song.updateOne({ _id: room.currentSong }, { status: 'played' })
+    await Song.updateOne({ _id: room.currentSong }, { status: 'played', playedAt: new Date() })
   }
 
   const nextSong = await findTopQueuedSong(room._id)
@@ -116,11 +120,14 @@ router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
   }
   room.currentSong = nextSong ? nextSong._id : null
   await room.save()
+  clearPlayback(room.code)
+  if (nextSong) {
+    sendActivity(room.code, req.user, `Now playing: ${nextSong.title}`, 'playing')
+  }
 
-  res.json({
-    queue: await sendQueueUpdate(room),
-    currentSong: await sendNowPlaying(room)
-  })
+  const queue = await sendQueueUpdate(room)
+  const { currentSong, history } = await sendNowPlaying(room)
+  res.json({ queue, currentSong, history })
 })
 
 export default router

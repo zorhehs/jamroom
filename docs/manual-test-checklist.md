@@ -60,6 +60,15 @@ npm --prefix server run seed
 - [ ] 35. Click "Code" and "Copy link". The button briefly shows "Copied" and the text pastes correctly.
 - [ ] 36. As Sara, open the dashboard. The room appears under "Rooms you've joined"; the host's dashboard lists it under "Your rooms" only.
 
+## Live room feel
+
+- [ ] 37. With the host and Sara both in the room, both pages show two avatars and "2 listening". The host's avatar has a lime ring. Close Sara's tab: the host's page drops to "1 listening".
+- [ ] 38. When Sara opens the room, the host sees a notice "Demo Sara joined". When Sara adds or upvotes a song, the host sees a notice. Sara does not get notices for her own actions.
+- [ ] 39. After the host starts the music, Sara's "Now playing" card shows a progress bar that moves and matches the host's video within a second or two.
+- [ ] 40. Pause the video on the host. Sara's bar stops and shows "Paused". Press play again and it continues.
+- [ ] 41. Click Skip. Everyone gets a "Now playing: ..." notice, and the previous song appears under "Recently played".
+- [ ] 42. Under "Recently played", click "Again" on a song. It goes back into the queue. Clicking "Again" on a song that is already queued shows "This song is already in the room".
+
 ## Phone and layout
 
 - [ ] 31. On a phone, the room page shows "Now playing", then the ranked queue, with the add-song box fixed to the bottom of the screen. Nothing scrolls sideways.

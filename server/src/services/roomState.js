@@ -40,6 +40,11 @@ export const getCurrentSong = async (room) => {
   return song ? toPublicSong(song) : null
 }
 
+export const getHistory = async (roomId) => {
+  const songs = await Song.find({ room: roomId, status: 'played' }).sort({ playedAt: -1 }).limit(10).populate('addedBy', 'name')
+  return songs.map(toPublicSong)
+}
+
 export const findTopQueuedSong = (roomId) => {
   return Song.findOne({ room: roomId, status: 'queued' }).sort(queueOrder)
 }
@@ -52,6 +57,7 @@ export const sendQueueUpdate = async (room) => {
 
 export const sendNowPlaying = async (room) => {
   const currentSong = await getCurrentSong(room)
-  emitToRoom(room.code, 'now-playing', { currentSong })
-  return currentSong
+  const history = await getHistory(room._id)
+  emitToRoom(room.code, 'now-playing', { currentSong, history })
+  return { currentSong, history }
 }

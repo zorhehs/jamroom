@@ -15,16 +15,31 @@ const loadYouTubeApi = () => {
   return apiPromise
 }
 
-const YouTubePlayer = ({ videoId, onEnded, onError }) => {
+const readProgress = (player) => {
+  return {
+    position: player.getCurrentTime(),
+    duration: player.getDuration(),
+    playing: player.getPlayerState() === window.YT.PlayerState.PLAYING
+  }
+}
+
+const YouTubePlayer = ({ videoId, onEnded, onError, onProgress }) => {
   const holderRef = useRef(null)
   const handlersRef = useRef({ onEnded, onError })
   const [loadFailed, setLoadFailed] = useState(false)
 
-  handlersRef.current = { onEnded, onError }
+  handlersRef.current = { onEnded, onError, onProgress }
 
   useEffect(() => {
     let player = null
     let cancelled = false
+    let timer = null
+
+    const reportProgress = () => {
+      if (player && player.getCurrentTime && handlersRef.current.onProgress) {
+        handlersRef.current.onProgress(readProgress(player))
+      }
+    }
 
     const createPlayer = () => {
       if (cancelled) {
@@ -46,12 +61,14 @@ const YouTubePlayer = ({ videoId, onEnded, onError }) => {
           onError: () => handlersRef.current.onError()
         }
       })
+      timer = setInterval(reportProgress, 1000)
     }
 
     loadYouTubeApi().then(createPlayer).catch(() => setLoadFailed(true))
 
     return () => {
       cancelled = true
+      clearInterval(timer)
       if (player) {
         player.destroy()
       }

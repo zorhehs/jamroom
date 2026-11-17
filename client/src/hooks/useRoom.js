@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { request } from '../api.js'
 import { createSocket } from '../socket.js'
+import { useToasts } from './useToasts.js'
 
-export const useRoom = (code) => {
+export const useRoom = (code, userId) => {
   const [room, setRoom] = useState(null)
   const [queue, setQueue] = useState([])
   const [currentSong, setCurrentSong] = useState(null)
+  const [history, setHistory] = useState([])
+  const [people, setPeople] = useState([])
+  const [playback, setPlayback] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
   const [closed, setClosed] = useState(false)
+  const socketRef = useRef(null)
+  const { toasts, showToast, removeToast } = useToasts()
 
   const applyState = (data) => {
     if (data.room) {
@@ -17,6 +23,9 @@ export const useRoom = (code) => {
     }
     if (data.queue) {
       setQueue(data.queue)
+    }
+    if (data.history) {
+      setHistory(data.history)
     }
     if (data.currentSong !== undefined) {
       setCurrentSong(data.currentSong)
@@ -37,6 +46,17 @@ export const useRoom = (code) => {
 
   const refreshRoom = () => loadRoom(`/rooms/${code}`, 'GET')
 
+  const handleActivity = (activity) => {
+    const isMine = activity.actorId === userId
+    if (!isMine || activity.type === 'playing') {
+      showToast(activity)
+    }
+  }
+
+  const handlePlayback = (data) => {
+    setPlayback({ ...data, receivedAt: Date.now() })
+  }
+
   useEffect(() => {
     setLoading(true)
     joinRoom()
@@ -44,6 +64,7 @@ export const useRoom = (code) => {
 
   useEffect(() => {
     const socket = createSocket()
+    socketRef.current = socket
     socket.on('connect', () => {
       socket.emit('join-room', code)
       setLive(true)
@@ -52,10 +73,19 @@ export const useRoom = (code) => {
     socket.on('connect_error', () => setLive(false))
     socket.on('queue-updated', applyState)
     socket.on('now-playing', applyState)
+    socket.on('presence', (data) => setPeople(data.people))
+    socket.on('activity', handleActivity)
+    socket.on('playback', handlePlayback)
     socket.on('room-closed', () => setClosed(true))
     socket.io.on('reconnect', refreshRoom)
     return () => socket.disconnect()
   }, [code])
+
+  const sendPlayback = (data) => {
+    if (socketRef.current) {
+      socketRef.current.emit('playback', data)
+    }
+  }
 
   const addSong = async (url) => {
     applyState(await request(`/rooms/${code}/songs`, 'POST', { url }))
@@ -81,6 +111,11 @@ export const useRoom = (code) => {
     room,
     queue,
     currentSong,
+    history,
+    people,
+    playback,
+    toasts,
+    removeToast,
     loading,
     error,
     live,
@@ -89,6 +124,7 @@ export const useRoom = (code) => {
     vote,
     removeSong,
     playNext,
-    closeRoom
+    closeRoom,
+    sendPlayback
   }
 }
