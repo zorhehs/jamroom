@@ -53,7 +53,14 @@ npm --prefix server run seed
 - [ ] 29. Stop the server (Ctrl+C in its terminal). Both room pages show "Reconnecting...". Start it again; they return to "Live".
 - [ ] 30. As the host, click "Close room" and confirm. The host returns to the dashboard and Sara sees "This room has been closed".
 
+## Invites
+
+- [ ] 33. As the host, open the host player. The invite card shows the code, a QR code and a link starting with your Wi-Fi address (not `localhost`).
+- [ ] 34. Scan the QR code with a phone on the same Wi-Fi. The login page opens with "Log in to join room ...". After logging in, the phone lands in that room.
+- [ ] 35. Click "Code" and "Copy link". The button briefly shows "Copied" and the text pastes correctly.
+- [ ] 36. As Sara, open the dashboard. The room appears under "Rooms you've joined"; the host's dashboard lists it under "Your rooms" only.
+
 ## Phone and layout
 
-- [ ] 31. Open the "Network" address printed by the client on a phone on the same Wi-Fi, log in, and join a room. Everything fits the screen without sideways scrolling and the vote buttons are easy to tap.
-- [ ] 32. On a laptop, widen the host player window. The player and the queue sit side by side.
+- [ ] 31. On a phone, the room page shows "Now playing", then the ranked queue, with the add-song box fixed to the bottom of the screen. Nothing scrolls sideways.
+- [ ] 32. On a laptop, the host player shows three columns: invite and QR on the left, the video in the middle, the queue on the right.

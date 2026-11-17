@@ -97,3 +97,50 @@ describe('host-only protection', () => {
     expect(response.body.currentSong).toBeNull()
   })
 })
+
+describe('joining and invites', () => {
+  test('joining a room returns the room, queue and current song', async () => {
+    const response = await request(app).post(`/api/rooms/${room.code}/join`).set('Authorization', `Bearer ${guest.token}`)
+
+    expect(response.status).toBe(200)
+    expect(response.body.room.code).toBe(room.code)
+    expect(response.body.queue).toEqual([])
+  })
+
+  test('a joined room appears in the guest dashboard list', async () => {
+    await request(app).post(`/api/rooms/${room.code}/join`).set('Authorization', `Bearer ${guest.token}`)
+    const response = await request(app).get('/api/rooms').set('Authorization', `Bearer ${guest.token}`)
+
+    expect(response.body.rooms).toEqual([])
+    expect(response.body.joinedRooms.map((item) => item.code)).toEqual([room.code])
+  })
+
+  test('joining twice lists the room only once', async () => {
+    await request(app).post(`/api/rooms/${room.code}/join`).set('Authorization', `Bearer ${guest.token}`)
+    await request(app).post(`/api/rooms/${room.code}/join`).set('Authorization', `Bearer ${guest.token}`)
+    const response = await request(app).get('/api/rooms').set('Authorization', `Bearer ${guest.token}`)
+
+    expect(response.body.joinedRooms).toHaveLength(1)
+  })
+
+  test('the host is not listed as a member of their own room', async () => {
+    await request(app).post(`/api/rooms/${room.code}/join`).set('Authorization', `Bearer ${host.token}`)
+    const response = await request(app).get('/api/rooms').set('Authorization', `Bearer ${host.token}`)
+
+    expect(response.body.rooms.map((item) => item.code)).toEqual([room.code])
+    expect(response.body.joinedRooms).toEqual([])
+  })
+
+  test('joining an unknown code returns 404', async () => {
+    const response = await request(app).post('/api/rooms/ZZZZZZ/join').set('Authorization', `Bearer ${guest.token}`)
+
+    expect(response.status).toBe(404)
+  })
+
+  test('the network endpoint answers without login', async () => {
+    const response = await request(app).get('/api/network')
+
+    expect(response.status).toBe(200)
+    expect(response.body).toHaveProperty('address')
+  })
+})

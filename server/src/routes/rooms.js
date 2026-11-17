@@ -2,7 +2,7 @@ import { Router } from 'express'
 import Room from '../models/Room.js'
 import Song from '../models/Song.js'
 import { requireAuth } from '../middleware/auth.js'
-import { loadRoom, requireHost } from '../middleware/room.js'
+import { loadRoom, requireHost, isHost } from '../middleware/room.js'
 import {
   toPublicRoom,
   getQueue,
@@ -28,9 +28,21 @@ const createUniqueCode = async () => {
   return code
 }
 
+const sendRoomState = async (req, res) => {
+  res.json({
+    room: toPublicRoom(req.room, req.user),
+    queue: await getQueue(req.room._id),
+    currentSong: await getCurrentSong(req.room)
+  })
+}
+
 router.get('/', async (req, res) => {
-  const rooms = await Room.find({ host: req.user._id }).sort({ createdAt: -1 }).populate('host', 'name')
-  res.json({ rooms: rooms.map((room) => toPublicRoom(room, req.user)) })
+  const hosted = await Room.find({ host: req.user._id }).sort({ createdAt: -1 }).populate('host', 'name')
+  const joined = await Room.find({ members: req.user._id }).sort({ createdAt: -1 }).limit(10).populate('host', 'name')
+  res.json({
+    rooms: hosted.map((room) => toPublicRoom(room, req.user)),
+    joinedRooms: joined.map((room) => toPublicRoom(room, req.user))
+  })
 })
 
 router.post('/', async (req, res) => {
@@ -46,13 +58,16 @@ router.post('/', async (req, res) => {
   res.status(201).json({ room: toPublicRoom(room, req.user) })
 })
 
-router.get('/:code', loadRoom, async (req, res) => {
-  res.json({
-    room: toPublicRoom(req.room, req.user),
-    queue: await getQueue(req.room._id),
-    currentSong: await getCurrentSong(req.room)
-  })
-})
+router.get('/:code', loadRoom, sendRoomState)
+
+const recordMember = async (req, res, next) => {
+  if (!isHost(req.room, req.user)) {
+    await Room.updateOne({ _id: req.room._id }, { $addToSet: { members: req.user._id } })
+  }
+  next()
+}
+
+router.post('/:code/join', loadRoom, recordMember, sendRoomState)
 
 router.delete('/:code', loadRoom, requireHost, async (req, res) => {
   await Song.deleteMany({ room: req.room._id })

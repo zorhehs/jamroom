@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import Icon from './Icon.jsx'
 
-const AddSongForm = ({ onAdd }) => {
+const AddSongForm = ({ onAdd, sticky }) => {
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
@@ -19,9 +20,9 @@ const AddSongForm = ({ onAdd }) => {
   }
 
   return (
-    <form className="card form" onSubmit={handleSubmit}>
-      <label>
-        Add a song
+    <form className={sticky ? 'add add-sticky' : 'add'} onSubmit={handleSubmit}>
+      {error && <p className="error add-error" role="alert">{error}</p>}
+      <div className="add-row">
         <input
           type="text"
           inputMode="url"
@@ -30,13 +31,14 @@ const AddSongForm = ({ onAdd }) => {
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           placeholder="Paste a YouTube link"
+          aria-label="YouTube link"
           required
         />
-      </label>
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="button button-primary" disabled={adding}>
-        {adding ? 'Adding...' : 'Add to queue'}
-      </button>
+        <button className="button button-primary add-button" disabled={adding} aria-label="Add to queue">
+          {adding ? <span className="spinner" /> : <Icon name="plus" size={22} />}
+          <span className="add-label">{adding ? 'Adding' : 'Add'}</span>
+        </button>
+      </div>
     </form>
   )
 }

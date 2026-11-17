@@ -23,9 +23,9 @@ export const useRoom = (code) => {
     }
   }
 
-  const loadRoom = async () => {
+  const loadRoom = async (path, method) => {
     try {
-      applyState(await request(`/rooms/${code}`))
+      applyState(await request(path, method))
       setError('')
     } catch (err) {
       setError(err.message)
@@ -33,9 +33,13 @@ export const useRoom = (code) => {
     setLoading(false)
   }
 
+  const joinRoom = () => loadRoom(`/rooms/${code}/join`, 'POST')
+
+  const refreshRoom = () => loadRoom(`/rooms/${code}`, 'GET')
+
   useEffect(() => {
     setLoading(true)
-    loadRoom()
+    joinRoom()
   }, [code])
 
   useEffect(() => {
@@ -49,7 +53,7 @@ export const useRoom = (code) => {
     socket.on('queue-updated', applyState)
     socket.on('now-playing', applyState)
     socket.on('room-closed', () => setClosed(true))
-    socket.io.on('reconnect', loadRoom)
+    socket.io.on('reconnect', refreshRoom)
     return () => socket.disconnect()
   }, [code])
 

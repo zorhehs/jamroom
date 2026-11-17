@@ -19,7 +19,7 @@
 2. Open three browser windows side by side:
    - **Host:** a normal Chrome window at http://localhost:5173, logged in as `host@jamroom.demo`.
    - **Sara:** a Chrome private window, logged in as `sara@jamroom.demo`.
-   - **Ali:** Safari (or your phone on the same Wi-Fi, using the Network address the client prints), logged in as `ali@jamroom.demo`.
+   - **Ali:** your phone on the same Wi-Fi, logged in as `ali@jamroom.demo` (or Safari on the Mac if there is no phone).
 
    Every demo password is `demo1234`. Two Chrome private windows share one login, so Ali needs a different browser.
 3. Turn the Mac's volume up so the music is heard.
@@ -29,9 +29,9 @@
 
 **0:00 to 0:30, what it is.** "JamRoom is a shared music queue. A host creates a room, friends join with a code on their phones, add YouTube songs and vote. The queue re-orders live and the host's laptop plays the top song. It is MERN: MongoDB Atlas, Express, React and Node, with Socket.IO for live updates."
 
-**0:30 to 1:00, host creates a room.** In the Host window, type "Demo night" under "Create a room" and click "Create room". Point at the 6-character code: "No O, 0, I or 1, so nobody misreads it."
+**0:30 to 1:00, host creates a room.** In the Host window, type "Demo night" under "Host a room" and click "Create room". The host player opens with the code and a QR code. Point at the code: "No O, 0, I or 1, so nobody misreads it."
 
-**1:00 to 1:30, two guests join.** In Sara's window, type the code in lower case and click "Join room". Do the same in Ali's window. Point at the green "Live" badge: "That is the Socket.IO connection, opened with the user's JWT."
+**1:00 to 1:30, two guests join.** Scan the QR code with your phone (Ali): it opens the room straight away. In Sara's window, type the code in lower case on the dashboard and click "Join room". Point at the green "Live" badge: "That is the Socket.IO connection, opened with the user's JWT."
 
 **1:30 to 2:30, songs added.**
 - Sara pastes `https://www.youtube.com/watch?v=dQw4w9WgXcQ` and adds it. Show that it appears in all three windows without reloading.
@@ -47,7 +47,7 @@
 - Sara presses the down arrow on the same song: the score drops by 2. "One vote per user per song; a new vote replaces the old one."
 
 **3:15 to 4:00, host player and skip.**
-- In the Host window click "Open host player", then "Start the music". "Browsers block sound until a click, which is why this button exists." The top song plays.
+- In the Host window click "Start the music". "Browsers block sound until a click, which is why this button exists." The top song plays.
 - Point at Sara's window: "Now playing" changed and the song left her queue.
 - Click "Skip". The next song starts on the host and every window updates. "When a song ends on its own the player moves on by itself, and a video that cannot be embedded is skipped with a notice."
 

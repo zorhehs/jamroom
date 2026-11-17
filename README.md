@@ -8,6 +8,7 @@ Built for a Web Engineering course with the MERN stack: MongoDB Atlas, Express, 
 
 - [Setup on a Mac](#setup-on-a-mac)
 - [Running the app](#running-the-app)
+- [Inviting friends](#inviting-friends)
 - [Demo data](#demo-data)
 - [Project layout](#project-layout)
 - [Architecture](#architecture)
@@ -68,6 +69,14 @@ Then open http://localhost:5173.
 
 To join from a phone, connect the phone to the same Wi-Fi and open the "Network" address that the client command prints, for example `http://192.168.1.20:5173`. The client forwards `/api` and `/socket.io` to the server, so the phone only needs to reach port 5173.
 
+## Inviting friends
+
+Every room has an invite link, `/room/CODE`, that opens the room directly. A friend who is not logged in is sent to log in or register and then lands straight in the room. The host player shows the link as a QR code, with buttons to copy the code, copy the link, or share it where the browser supports sharing.
+
+In development the page runs on `localhost`, which a phone cannot open. The client therefore asks the server for the computer's Wi-Fi address (`GET /api/network`) and builds the link with it, for example `http://192.168.1.20:5173/room/JAMMER`. Phones must be on the same Wi-Fi. In production the link simply uses the site's own address.
+
+Rooms you join appear under "Rooms you've joined" on your dashboard.
+
 ## Demo data
 
 ```bash
@@ -94,7 +103,8 @@ jamroom/
       socket.js           Socket.IO connection
       context/            AuthContext (current user, login, logout)
       hooks/useRoom.js    room state, REST actions and live events
-      components/         Header, SongList, AddSongForm, YouTubePlayer ...
+      components/         Header, NowPlaying, SongList, InviteCard, QrCode, YouTubePlayer ...
+      utils/invite.js     invite link, copy and share helpers
       pages/              Home, Register, Login, Dashboard, Room, HostPlayer
   server/                 Express API
     src/
@@ -104,7 +114,7 @@ jamroom/
       config/db.js        Mongoose connection
       models/             User, Room, Song
       middleware/         auth, room lookup, host check, error handler
-      routes/             auth, rooms, songs, health
+      routes/             auth, rooms, songs, health, network
       services/           queue sorting and broadcasting
       utils/              JWT, room codes, YouTube link parsing, HttpError
       seed.js             demo data
@@ -148,6 +158,7 @@ Every change goes through the REST API, which checks the rules, saves to MongoDB
 erDiagram
   USER ||--o{ ROOM : hosts
   USER ||--o{ SONG : adds
+  USER }o--o{ ROOM : joins
   ROOM ||--o{ SONG : contains
   ROOM |o--o| SONG : "currentSong"
 
@@ -164,6 +175,7 @@ erDiagram
     string name
     ObjectId host "User"
     ObjectId currentSong "Song or null"
+    array members "Users who joined"
     date createdAt
   }
   SONG {
@@ -191,17 +203,19 @@ All routes start with `/api`. Every error has the same shape: `{ "error": "messa
 | POST | `/auth/register` | anyone | Create an account. Returns `{ token, user }`. |
 | POST | `/auth/login` | anyone | Log in. Returns `{ token, user }`. |
 | GET | `/auth/me` | logged in | Return the current user. |
-| GET | `/rooms` | logged in | List the rooms you host. |
+| GET | `/rooms` | logged in | Rooms you host (`rooms`) and rooms you have joined (`joinedRooms`). |
 | POST | `/rooms` | logged in | Create a room. You become the host. |
 | GET | `/rooms/:code` | logged in | Room details, queue and current song. |
+| POST | `/rooms/:code/join` | logged in | Same as GET, and records you as a member so the room shows on your dashboard. |
 | DELETE | `/rooms/:code` | host only | Close the room and delete its songs. |
 | POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`. |
 | POST | `/rooms/:code/next` | host only | Mark the current song as played and play the top queued song. |
 | POST | `/songs/:id/vote` | logged in | Vote. Body: `{ value: 1 }` or `{ value: -1 }`. |
 | DELETE | `/songs/:id` | host, or whoever added it | Remove a queued song. |
 | GET | `/health` | anyone | Server and database status. |
+| GET | `/network` | anyone | The computer's Wi-Fi address in development, so invite links and QR codes work on phones. Returns `null` in production. |
 
-`GET /rooms` is not in the original brief; it was added because the dashboard needs it for the "My rooms" list.
+`GET /rooms`, `POST /rooms/:code/join` and `GET /network` are not in the original brief. They were added for the dashboard room lists and for invite links.
 
 Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allowed), 404 (not found), 409 (duplicate), 502 (YouTube unreachable).
 

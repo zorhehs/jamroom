@@ -3,10 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import AddSongForm from '../components/AddSongForm.jsx'
+import Icon from '../components/Icon.jsx'
+import InviteCard from '../components/InviteCard.jsx'
+import Loading from '../components/Loading.jsx'
 import NowPlaying from '../components/NowPlaying.jsx'
-import SongList from '../components/SongList.jsx'
-import LiveBadge from '../components/LiveBadge.jsx'
+import QueueSection from '../components/QueueSection.jsx'
 import RoomClosed from '../components/RoomClosed.jsx'
+import RoomError from '../components/RoomError.jsx'
+import RoomHead from '../components/RoomHead.jsx'
 
 const Room = () => {
   const { code } = useParams()
@@ -37,47 +41,52 @@ const Room = () => {
   if (closed) {
     return <RoomClosed />
   }
-
   if (loading) {
-    return <p className="muted center">Loading room...</p>
+    return <Loading text="Opening room..." />
   }
-
   if (error) {
-    return (
-      <section className="stack center">
-        <p className="error" role="alert">{error}</p>
-        <Link to="/dashboard" className="button">Back to dashboard</Link>
-      </section>
-    )
+    return <RoomError message={error} />
   }
 
   return (
-    <section className="stack">
-      <div className="room-head">
-        <div>
-          <h2>{room.name}</h2>
-          <p className="muted">Hosted by {room.isHost ? 'you' : room.host.name} <LiveBadge live={live} /></p>
-        </div>
-        <div className="code code-large" aria-label="Room code">{room.code}</div>
+    <section className="room-layout">
+      <div className="area-head">
+        <RoomHead room={room} live={live} subtitle="Room" />
       </div>
 
-      <NowPlaying song={currentSong} />
-      <AddSongForm onAdd={addSong} />
+      <div className="area-now">
+        <NowPlaying song={currentSong} />
+      </div>
 
-      <h3>Up next {queue.length > 0 && <span className="muted">({queue.length})</span>}</h3>
-      {notice && <p className="error" role="alert">{notice}</p>}
-      <SongList
-        queue={queue}
-        userId={user.id}
-        isHost={room.isHost}
-        onVote={(songId, value) => runAction(() => vote(songId, value))}
-        onRemove={(songId) => runAction(() => removeSong(songId))}
-      />
+      <div className="area-add">
+        <AddSongForm onAdd={addSong} sticky />
+      </div>
+
+      <div className="area-queue">
+        <QueueSection
+          queue={queue}
+          notice={notice}
+          userId={user.id}
+          isHost={room.isHost}
+          onVote={(songId, value) => runAction(() => vote(songId, value))}
+          onRemove={(songId) => runAction(() => removeSong(songId))}
+        />
+      </div>
+
+      <div className="area-invite">
+        <InviteCard room={room} showQr={false} />
+      </div>
 
       {room.isHost && (
-        <div className="row">
-          <Link to={`/room/${room.code}/host`} className="button button-primary">Open host player</Link>
-          <button className="button button-danger" onClick={handleClose}>Close room</button>
+        <div className="area-actions host-actions">
+          <Link to={`/room/${room.code}/host`} className="button button-primary">
+            <Icon name="tv" size={18} />
+            Open host player
+          </Link>
+          <button className="button button-danger" onClick={handleClose}>
+            <Icon name="door" size={18} />
+            Close room
+          </button>
         </div>
       )}
     </section>

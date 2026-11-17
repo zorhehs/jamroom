@@ -3,10 +3,37 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import AddSongForm from '../components/AddSongForm.jsx'
-import SongList from '../components/SongList.jsx'
-import LiveBadge from '../components/LiveBadge.jsx'
+import Icon from '../components/Icon.jsx'
+import InviteCard from '../components/InviteCard.jsx'
+import Loading from '../components/Loading.jsx'
+import QueueSection from '../components/QueueSection.jsx'
 import RoomClosed from '../components/RoomClosed.jsx'
+import RoomError from '../components/RoomError.jsx'
+import RoomHead from '../components/RoomHead.jsx'
 import YouTubePlayer from '../components/YouTubePlayer.jsx'
+
+const StartPanel = ({ nextSong, onStart }) => {
+  return (
+    <div className="start">
+      {nextSong && <div className="now-backdrop" style={{ backgroundImage: `url(${nextSong.thumbnail})` }} />}
+      <button className="start-button" onClick={onStart} aria-label="Start the music">
+        <Icon name="play" size={40} />
+      </button>
+      <p className="start-title">Start the music</p>
+      <p className="muted">Browsers block sound until you click, so the party starts here.</p>
+    </div>
+  )
+}
+
+const NothingPlaying = () => {
+  return (
+    <div className="start">
+      <Icon name="music" size={36} />
+      <p className="start-title">Nothing to play</p>
+      <p className="muted">The music starts by itself as soon as someone adds a song.</p>
+    </div>
+  )
+}
 
 const HostPlayer = () => {
   const { code } = useParams()
@@ -62,90 +89,82 @@ const HostPlayer = () => {
   if (closed) {
     return <RoomClosed />
   }
-
   if (loading) {
-    return <p className="muted center">Loading player...</p>
+    return <Loading text="Loading player..." />
   }
-
   if (error) {
-    return (
-      <section className="stack center">
-        <p className="error" role="alert">{error}</p>
-        <Link to="/dashboard" className="button">Back to dashboard</Link>
-      </section>
-    )
+    return <RoomError message={error} />
   }
-
   if (!room.isHost) {
     return <Navigate to={`/room/${room.code}`} replace />
   }
 
   return (
     <section className="host-layout">
-      <div className="stack">
-        <div className="room-head">
-          <div>
-            <h2>{room.name}</h2>
-            <p className="muted">Host player <LiveBadge live={live} /></p>
-          </div>
-          <div className="code code-large" aria-label="Room code">{room.code}</div>
-        </div>
+      <div className="area-head">
+        <RoomHead room={room} live={live} subtitle="Host player" />
+      </div>
 
-        {!started && (
-          <div className="card empty stack">
-            <p>Browsers block sound until you click, so start the music here.</p>
-            <button className="button button-primary" onClick={() => setStarted(true)}>
-              Start the music
-            </button>
-          </div>
-        )}
+      <div className="area-player">
+        {!started && <StartPanel nextSong={currentSong || queue[0]} onStart={() => setStarted(true)} />}
 
         {started && currentSong && (
-          <div className="stack">
+          <div className="player-wrap">
             <YouTubePlayer
               videoId={currentSong.youtubeId}
               onEnded={() => advance('')}
               onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
             />
             <div className="player-bar">
+              <img className="player-art" src={currentSong.thumbnail} alt="" />
               <div className="song-info">
-                <p className="label">Now playing</p>
-                <p className="song-title">{currentSong.title}</p>
+                <p className="label">
+                  <span className="eq" aria-hidden="true"><i /><i /><i /></span>
+                  Now playing
+                </p>
+                <p className="now-title">{currentSong.title}</p>
                 <p className="song-meta">Added by {currentSong.addedBy.name}</p>
               </div>
               <button className="button" onClick={() => advance('')} disabled={skipping}>
-                {skipping ? 'Skipping...' : 'Skip'}
+                <Icon name="next" size={18} />
+                {skipping ? 'Skipping' : 'Skip'}
               </button>
             </div>
           </div>
         )}
 
-        {started && !currentSong && (
-          <div className="card empty">
-            <p>Nothing to play.</p>
-            <p className="muted">The music starts as soon as someone adds a song.</p>
-          </div>
-        )}
+        {started && !currentSong && <NothingPlaying />}
 
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
 
-      <div className="stack">
-        <AddSongForm onAdd={addSong} />
+      <div className="area-invite">
+        <InviteCard room={room} showQr />
+      </div>
 
-        <h3>Up next {queue.length > 0 && <span className="muted">({queue.length})</span>}</h3>
-        <SongList
+      <div className="area-actions host-actions">
+        <Link to={`/room/${room.code}`} className="button">
+          <Icon name="users" size={18} />
+          Phone view
+        </Link>
+        <button className="button button-danger" onClick={handleClose}>
+          <Icon name="door" size={18} />
+          Close room
+        </button>
+      </div>
+
+      <div className="area-add">
+        <AddSongForm onAdd={addSong} />
+      </div>
+
+      <div className="area-queue">
+        <QueueSection
           queue={queue}
           userId={user.id}
           isHost={true}
           onVote={(songId, value) => runAction(() => vote(songId, value))}
           onRemove={(songId) => runAction(() => removeSong(songId))}
         />
-
-        <div className="row">
-          <Link to={`/room/${room.code}`} className="button">Phone view</Link>
-          <button className="button button-danger" onClick={handleClose}>Close room</button>
-        </div>
       </div>
     </section>
   )
