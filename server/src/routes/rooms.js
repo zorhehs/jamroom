@@ -8,14 +8,15 @@ import {
   getQueue,
   getCurrentSong,
   getHistory,
-  findTopQueuedSong,
   sendQueueUpdate,
-  sendNowPlaying
+  playNextSong,
+  skipVotesNeeded
 } from '../services/roomState.js'
 import { emitToRoom, sendActivity, clearPlayback } from '../socket.js'
 import { HttpError } from '../utils/HttpError.js'
 import { createRoomCode } from '../utils/roomCode.js'
 import { parseYoutubeId, fetchVideoInfo } from '../utils/youtube.js'
+import { findPlayingSong, addSkipVote, skipIfEnoughVotes } from '../services/skipVotes.js'
 
 const router = Router()
 
@@ -127,26 +128,16 @@ router.post('/:code/songs', loadRoom, async (req, res) => {
 })
 
 router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
+  res.json(await playNextSong(req.room, req.user))
+})
+
+router.post('/:code/skip-vote', loadRoom, async (req, res) => {
   const room = req.room
-  if (room.currentSong) {
-    await Song.updateOne({ _id: room.currentSong }, { status: 'played', playedAt: new Date() })
-  }
-
-  const nextSong = await findTopQueuedSong(room._id)
-  if (nextSong) {
-    nextSong.status = 'playing'
-    await nextSong.save()
-  }
-  room.currentSong = nextSong ? nextSong._id : null
-  await room.save()
-  clearPlayback(room.code)
-  if (nextSong) {
-    sendActivity(room.code, req.user, `Now playing: ${nextSong.title}`, 'playing')
-  }
-
-  const queue = await sendQueueUpdate(room)
-  const { currentSong, history } = await sendNowPlaying(room)
-  res.json({ queue, currentSong, history })
+  const song = await findPlayingSong(room)
+  const votes = await addSkipVote(song, req.user)
+  const needed = await skipVotesNeeded(room.code)
+  sendActivity(room.code, req.user, `${req.user.name} voted to skip (${votes.length} of ${needed})`, 'skip')
+  res.json(await skipIfEnoughVotes(room, song, votes, req.user))
 })
 
 export default router

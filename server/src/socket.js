@@ -4,6 +4,18 @@ import { findUserByToken } from './middleware/auth.js'
 
 let io = null
 const lastPlayback = new Map()
+let peopleChangedHandler = null
+
+export const onPeopleChanged = (handler) => {
+  peopleChangedHandler = handler
+}
+
+const peopleChanged = async (code) => {
+  await sendPresence(code)
+  if (peopleChangedHandler) {
+    await peopleChangedHandler(code)
+  }
+}
 
 export const emitToRoom = (code, event, data) => {
   if (io) {
@@ -42,6 +54,14 @@ const listPeople = async (code) => {
   return [...people.values()]
 }
 
+export const countPeople = async (code) => {
+  if (!io) {
+    return 0
+  }
+  const people = await listPeople(code)
+  return people.length
+}
+
 const sendPresence = async (code) => {
   emitToRoom(code, 'presence', { people: await listPeople(code) })
 }
@@ -75,7 +95,7 @@ const joinRoom = async (socket, code) => {
   if (!alreadyHere) {
     sendActivity(roomCode, user, `${user.name} joined`, 'joined')
   }
-  await sendPresence(roomCode)
+  await peopleChanged(roomCode)
   if (lastPlayback.has(roomCode)) {
     socket.emit('playback', playbackNow(lastPlayback.get(roomCode)))
   }
@@ -106,7 +126,13 @@ const relayPlayback = (socket, data) => {
 
 const leaveRoom = async (socket) => {
   if (socket.data.roomCode) {
-    await sendPresence(socket.data.roomCode)
+    await peopleChanged(socket.data.roomCode)
+  }
+}
+
+const safely = (task) => {
+  return (...args) => {
+    task(...args).catch((error) => console.error('Socket error:', error.message))
   }
 }
 
@@ -114,9 +140,9 @@ export const setupSocket = (server) => {
   io = new Server(server, { cors: { origin: process.env.CLIENT_URL } })
   io.use(checkToken)
   io.on('connection', (socket) => {
-    socket.on('join-room', (code) => joinRoom(socket, code))
+    socket.on('join-room', safely((code) => joinRoom(socket, code)))
     socket.on('playback', (data) => relayPlayback(socket, data))
-    socket.on('disconnect', () => leaveRoom(socket))
+    socket.on('disconnect', safely(() => leaveRoom(socket)))
   })
 }
 
@@ -131,7 +157,7 @@ export const removeFromRoom = async (code, userId) => {
       item.leave(code)
     }
   }
-  await sendPresence(code)
+  await peopleChanged(code)
 }
 
 export const closeSocket = () => {

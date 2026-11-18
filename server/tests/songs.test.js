@@ -168,3 +168,107 @@ describe('removing songs', () => {
     expect(response.body.queue).toEqual([])
   })
 })
+
+describe('smarter voting', () => {
+  let songId
+
+  const clearVote = (token) => {
+    return request(app).delete(`/api/songs/${songId}/vote`).set('Authorization', `Bearer ${token}`)
+  }
+
+  beforeEach(async () => {
+    const response = await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    songId = response.body.queue[0].id
+  })
+
+  test('a vote can be cleared', async () => {
+    await voteOnSong(other.token, songId, 1)
+    const response = await clearVote(other.token)
+
+    expect(response.status).toBe(200)
+    expect(response.body.queue[0].score).toBe(0)
+    expect(response.body.queue[0].votes).toEqual([])
+  })
+
+  test('clearing only removes your own vote', async () => {
+    await voteOnSong(other.token, songId, 1)
+    await voteOnSong(host.token, songId, 1)
+    const response = await clearVote(other.token)
+
+    expect(response.body.queue[0].score).toBe(1)
+    expect(response.body.queue[0].votes.map((vote) => vote.name)).toEqual(['Host'])
+  })
+
+  test('clearing when you have not voted changes nothing', async () => {
+    const response = await clearVote(other.token)
+
+    expect(response.status).toBe(200)
+    expect(response.body.queue[0].score).toBe(0)
+  })
+
+  test('clearing a vote needs login', async () => {
+    const response = await request(app).delete(`/api/songs/${songId}/vote`)
+
+    expect(response.status).toBe(401)
+  })
+
+  test('each vote shows who cast it', async () => {
+    await voteOnSong(other.token, songId, 1)
+    const response = await voteOnSong(host.token, songId, -1)
+
+    expect(response.body.queue[0].votes).toEqual(
+      expect.arrayContaining([
+        { user: other.user.id, name: 'Other', value: 1 },
+        { user: host.user.id, name: 'Host', value: -1 }
+      ])
+    )
+  })
+
+  test('votes sent at the same moment are all counted', async () => {
+    const people = await Promise.all(['Ann', 'Ben', 'Cal', 'Dee'].map(registerUser))
+    await Promise.all(people.map((person) => voteOnSong(person.token, songId, 1)))
+    const response = await request(app).get(`/api/rooms/${room.code}`).set('Authorization', `Bearer ${host.token}`)
+
+    expect(response.body.queue[0].score).toBe(4)
+    expect(response.body.queue[0].votes).toHaveLength(4)
+  })
+
+  test('one person tapping twice at the same moment still counts once', async () => {
+    await Promise.all([voteOnSong(other.token, songId, 1), voteOnSong(other.token, songId, 1)])
+    const response = await request(app).get(`/api/rooms/${room.code}`).set('Authorization', `Bearer ${host.token}`)
+
+    expect(response.body.queue[0].votes).toHaveLength(1)
+    expect(response.body.queue[0].score).toBe(1)
+  })
+})
+
+describe('vote to skip', () => {
+  const skipVote = (token) => {
+    return request(app).post(`/api/rooms/${room.code}/skip-vote`).set('Authorization', `Bearer ${token}`)
+  }
+
+  test('voting to skip needs something playing', async () => {
+    const response = await skipVote(guest.token)
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('Nothing is playing right now')
+  })
+
+  test('voting to skip needs login', async () => {
+    const response = await request(app).post(`/api/rooms/${room.code}/skip-vote`)
+
+    expect(response.status).toBe(401)
+  })
+
+  test('with enough votes the next song starts', async () => {
+    await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    await addSong(guest.token, room.code, 'bbbbbbbbbbb')
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+    const response = await skipVote(other.token)
+
+    expect(response.status).toBe(200)
+    expect(response.body.skipped).toBe(true)
+    expect(response.body.currentSong.youtubeId).toBe('bbbbbbbbbbb')
+    expect(response.body.history[0].youtubeId).toBe('aaaaaaaaaaa')
+  })
+})

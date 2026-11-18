@@ -14,6 +14,7 @@ import RoomControls from '../components/RoomControls.jsx'
 import RoomError from '../components/RoomError.jsx'
 import RoomHead from '../components/RoomHead.jsx'
 import Toasts from '../components/Toasts.jsx'
+import { skipVotesNeeded } from '../utils/skip.js'
 
 const StartPanel = ({ nextSong, onStart }) => {
   return (
@@ -44,7 +45,7 @@ const HostPlayer = () => {
   const navigate = useNavigate()
   const roomState = useRoom(code, user.id)
   const { room, queue, currentSong, history, people, toasts, removeToast } = roomState
-  const { loading, error, live, closed, addSong, vote, removeSong, playNext, closeRoom } = roomState
+  const { loading, error, live, closed, addSong, vote, clearVote, removeSong, playNext, closeRoom } = roomState
   const { updateSettings, removePerson, sendPlayback } = roomState
   const [started, setStarted] = useState(false)
   const [notice, setNotice] = useState('')
@@ -133,6 +134,7 @@ const HostPlayer = () => {
             onEnded={() => advance('')}
             onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
             onProgress={handleProgress}
+            skipNeeded={skipVotesNeeded(currentSong, people)}
           />
         )}
         {started && !currentSong && <NothingPlaying />}
@@ -172,6 +174,7 @@ const HostPlayer = () => {
           userId={user.id}
           isHost={true}
           onVote={(songId, value) => runAction(() => vote(songId, value))}
+          onClearVote={(songId) => runAction(() => clearVote(songId))}
           onRemove={(songId) => runAction(() => removeSong(songId))}
         />
       </div>

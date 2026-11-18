@@ -78,6 +78,15 @@ npm --prefix server run seed
 - [ ] 47. Under "People here now", press "Remove" next to Sara and confirm. Sara's page changes to "You were removed from this room", her queued songs disappear, and the host's count drops. Reloading does not let her back in.
 - [ ] 48. As Sara, run the console command from the demo script against `/api/rooms/<code>` with `method: 'PATCH'` and body `{"locked": true}`. It returns 403 "Only the host can do this".
 
+## Smarter voting
+
+- [ ] 49. As Sara, upvote a song, then tap the lit-up arrow again. The vote is taken back and the score drops by one.
+- [ ] 50. Tap a song's score. A small list shows who voted up and who voted down. Tap it again to hide it.
+- [ ] 51. With the host, Sara and Ali in the room and a song playing, Sara presses "Vote to skip". Everyone sees "1 of 2 needed" and the host sees "1 of 2 want to skip".
+- [ ] 52. Sara presses it again: the button stays disabled ("You voted to skip").
+- [ ] 53. Ali presses "Vote to skip". The song is skipped for everyone and moves to "Recently played".
+- [ ] 54. With 4 people in the room, one vote to skip shows "1 of 2". Two people close their tabs: the room drops to 2, and the song is skipped straight away because 1 of 1 is now enough.
+
 ## Phone and layout
 
 - [ ] 31. On a phone, the room page shows "Now playing", then the ranked queue, with the add-song box fixed to the bottom of the screen. Nothing scrolls sideways.

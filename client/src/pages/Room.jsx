@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import { songLimitHint } from '../utils/songLimit.js'
+import { skipVotesNeeded } from '../utils/skip.js'
 import AddSongForm from '../components/AddSongForm.jsx'
 import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
@@ -23,7 +24,7 @@ const Room = () => {
   const navigate = useNavigate()
   const roomState = useRoom(code, user.id)
   const { room, queue, currentSong, history, people, playback, toasts, removeToast } = roomState
-  const { loading, error, live, closed, removed, addSong, vote, removeSong, closeRoom } = roomState
+  const { loading, error, live, closed, removed, addSong, vote, clearVote, voteToSkip, removeSong, closeRoom } = roomState
   const { updateSettings, removePerson } = roomState
   const [notice, setNotice] = useState('')
 
@@ -60,6 +61,7 @@ const Room = () => {
   }
 
   const lockedForMe = room.locked && !room.isHost
+  const skip = room.isHost ? null : { needed: skipVotesNeeded(currentSong, people), userId: user.id, onVoteSkip: voteToSkip }
 
   return (
     <section className="room-layout">
@@ -70,7 +72,7 @@ const Room = () => {
       </div>
 
       <div className="area-now">
-        <NowPlaying song={currentSong} playback={playback} />
+        <NowPlaying song={currentSong} playback={playback} skip={skip} />
       </div>
 
       <div className="area-add">
@@ -84,6 +86,7 @@ const Room = () => {
           userId={user.id}
           isHost={room.isHost}
           onVote={(songId, value) => runAction(() => vote(songId, value))}
+          onClearVote={(songId) => runAction(() => clearVote(songId))}
           onRemove={(songId) => runAction(() => removeSong(songId))}
         />
       </div>

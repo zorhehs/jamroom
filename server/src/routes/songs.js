@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js'
 import { isHost, checkNotBanned } from '../middleware/room.js'
 import { sendQueueUpdate } from '../services/roomState.js'
 import { sendActivity } from '../socket.js'
+import { setVote } from '../services/votes.js'
 import { HttpError } from '../utils/HttpError.js'
 
 const router = Router()
@@ -22,8 +23,10 @@ const loadSong = async (req, res, next) => {
   next()
 }
 
-const addUpVotes = (votes) => {
-  return votes.reduce((total, vote) => total + vote.value, 0)
+const checkQueued = (song) => {
+  if (song.status !== 'queued') {
+    throw new HttpError(400, 'You can only vote on songs in the queue')
+  }
 }
 
 router.post('/:id/vote', loadSong, async (req, res) => {
@@ -32,21 +35,21 @@ router.post('/:id/vote', loadSong, async (req, res) => {
   if (body.value !== 1 && body.value !== -1) {
     throw new HttpError(400, 'Vote must be 1 or -1')
   }
-  if (song.status !== 'queued') {
-    throw new HttpError(400, 'You can only vote on songs in the queue')
-  }
+  checkQueued(song)
 
   const previousVote = song.votes.find((vote) => vote.user.equals(req.user._id))
-  song.votes = song.votes.filter((vote) => !vote.user.equals(req.user._id))
-  song.votes.push({ user: req.user._id, value: body.value })
-  song.score = addUpVotes(song.votes)
-  await song.save()
+  await setVote(song._id, req.user._id, body.value)
 
   const isNewUpvote = body.value === 1 && (!previousVote || previousVote.value !== 1)
   if (isNewUpvote) {
     sendActivity(req.room.code, req.user, `${req.user.name} upvoted ${song.title}`, 'upvoted')
   }
+  res.json({ queue: await sendQueueUpdate(req.room) })
+})
 
+router.delete('/:id/vote', loadSong, async (req, res) => {
+  checkQueued(req.song)
+  await setVote(req.song._id, req.user._id, 0)
   res.json({ queue: await sendQueueUpdate(req.room) })
 })
 

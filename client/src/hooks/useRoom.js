@@ -16,6 +16,9 @@ export const useRoom = (code, userId) => {
   const [closed, setClosed] = useState(false)
   const [removed, setRemoved] = useState(false)
   const socketRef = useRef(null)
+  const liveUpdatesRef = useRef(0)
+  const currentSongIdRef = useRef(null)
+  currentSongIdRef.current = currentSong ? currentSong.id : null
   const { toasts, showToast, removeToast } = useToasts()
 
   const applyState = (data) => {
@@ -33,9 +36,28 @@ export const useRoom = (code, userId) => {
     }
   }
 
+  const applyLiveUpdate = (handler) => (data) => {
+    liveUpdatesRef.current += 1
+    handler(data)
+  }
+
+  const sendAndApply = async (path, method, body) => {
+    const updatesBefore = liveUpdatesRef.current
+    const data = await request(path, method, body)
+    if (liveUpdatesRef.current === updatesBefore) {
+      applyState(data)
+    }
+    return data
+  }
+
   const loadRoom = async (path, method) => {
     try {
-      applyState(await request(path, method))
+      const updatesBefore = liveUpdatesRef.current
+      const data = await request(path, method)
+      if (liveUpdatesRef.current !== updatesBefore) {
+        return loadRoom(`/rooms/${code}`, 'GET')
+      }
+      applyState(data)
       setError('')
     } catch (err) {
       setError(err.message)
@@ -58,6 +80,11 @@ export const useRoom = (code, userId) => {
     setRoom((current) => (current ? { ...current, ...settings } : current))
   }
 
+  const handleSkipVotes = (data) => {
+    const update = { skipVotes: data.votes, skipNeeded: data.needed }
+    setCurrentSong((song) => (song && song.id === data.songId ? { ...song, ...update } : song))
+  }
+
   const handlePlayback = (data) => {
     setPlayback({ ...data, receivedAt: Date.now() })
   }
@@ -76,12 +103,13 @@ export const useRoom = (code, userId) => {
     })
     socket.on('disconnect', () => setLive(false))
     socket.on('connect_error', () => setLive(false))
-    socket.on('queue-updated', applyState)
-    socket.on('now-playing', applyState)
+    socket.on('queue-updated', applyLiveUpdate(applyState))
+    socket.on('now-playing', applyLiveUpdate(applyState))
     socket.on('presence', (data) => setPeople(data.people))
     socket.on('activity', handleActivity)
     socket.on('playback', handlePlayback)
-    socket.on('room-settings', handleSettings)
+    socket.on('skip-votes', applyLiveUpdate(handleSkipVotes))
+    socket.on('room-settings', applyLiveUpdate(handleSettings))
     socket.on('room-closed', () => setClosed(true))
     socket.on('removed', () => setRemoved(true))
     socket.io.on('reconnect', refreshRoom)
@@ -94,29 +122,27 @@ export const useRoom = (code, userId) => {
     }
   }
 
-  const addSong = async (url) => {
-    applyState(await request(`/rooms/${code}/songs`, 'POST', { url }))
+  const addSong = (url) => sendAndApply(`/rooms/${code}/songs`, 'POST', { url })
+
+  const vote = (songId, value) => sendAndApply(`/songs/${songId}/vote`, 'POST', { value })
+
+  const clearVote = (songId) => sendAndApply(`/songs/${songId}/vote`, 'DELETE')
+
+  const voteToSkip = async () => {
+    const songId = currentSongIdRef.current
+    const data = await sendAndApply(`/rooms/${code}/skip-vote`, 'POST')
+    if (!data.skipped) {
+      handleSkipVotes({ songId, votes: data.votes, needed: data.needed })
+    }
   }
 
-  const vote = async (songId, value) => {
-    applyState(await request(`/songs/${songId}/vote`, 'POST', { value }))
-  }
+  const removeSong = (songId) => sendAndApply(`/songs/${songId}`, 'DELETE')
 
-  const removeSong = async (songId) => {
-    applyState(await request(`/songs/${songId}`, 'DELETE'))
-  }
+  const playNext = () => sendAndApply(`/rooms/${code}/next`, 'POST')
 
-  const playNext = async () => {
-    applyState(await request(`/rooms/${code}/next`, 'POST'))
-  }
+  const updateSettings = (changes) => sendAndApply(`/rooms/${code}`, 'PATCH', changes)
 
-  const updateSettings = async (changes) => {
-    applyState(await request(`/rooms/${code}`, 'PATCH', changes))
-  }
-
-  const removePerson = async (userId) => {
-    applyState(await request(`/rooms/${code}/members/${userId}`, 'DELETE'))
-  }
+  const removePerson = (userId) => sendAndApply(`/rooms/${code}/members/${userId}`, 'DELETE')
 
   const closeRoom = async () => {
     await request(`/rooms/${code}`, 'DELETE')
@@ -138,6 +164,8 @@ export const useRoom = (code, userId) => {
     removed,
     addSong,
     vote,
+    clearVote,
+    voteToSkip,
     removeSong,
     playNext,
     closeRoom,

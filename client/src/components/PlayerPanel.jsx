@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import YouTubePlayer from './YouTubePlayer.jsx'
 
-const PlayerPanel = ({ song, skipping, onSkip, onEnded, onError, onProgress }) => {
+const PlayerPanel = ({ song, skipping, onSkip, onEnded, onError, onProgress, skipNeeded }) => {
   const playerRef = useRef(null)
   const [playing, setPlaying] = useState(true)
   const [volume, setVolume] = useState(80)
@@ -78,6 +78,11 @@ const PlayerPanel = ({ song, skipping, onSkip, onEnded, onError, onProgress }) =
           <p className="now-title">{song.title}</p>
           <p className="song-meta">Added by {song.addedBy.name}</p>
         </div>
+        {song.skipVotes.length > 0 && (
+          <span className="skip-badge" role="status">
+            {song.skipVotes.length} of {skipNeeded} want to skip
+          </span>
+        )}
       </div>
       <div className="controls">
         <button className="control control-main" onClick={togglePlaying} aria-label={playing ? 'Pause' : 'Play'}>

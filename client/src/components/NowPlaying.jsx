@@ -1,7 +1,8 @@
 import Icon from './Icon.jsx'
 import ProgressBar from './ProgressBar.jsx'
+import SkipVote from './SkipVote.jsx'
 
-const NowPlaying = ({ song, playback }) => {
+const NowPlaying = ({ song, playback, skip }) => {
   if (!song) {
     return (
       <div className="now now-empty">
@@ -31,6 +32,7 @@ const NowPlaying = ({ song, playback }) => {
         <p className="now-title">{song.title}</p>
         <p className="now-meta">Added by {song.addedBy.name}</p>
         {showProgress && <ProgressBar playback={playback} />}
+        {skip && <SkipVote song={song} needed={skip.needed} userId={skip.userId} onVoteSkip={skip.onVoteSkip} />}
       </div>
     </div>
   )

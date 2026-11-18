@@ -189,6 +189,7 @@ erDiagram
     string thumbnail
     ObjectId addedBy "User"
     array votes "user + value (1 or -1)"
+    array skipVotes "Users who voted to skip while it plays"
     number score
     string status "queued, playing, played"
     date playedAt "set when it finishes"
@@ -217,11 +218,13 @@ All routes start with `/api`. Every error has the same shape: `{ "error": "messa
 | POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`. |
 | POST | `/rooms/:code/next` | host only | Mark the current song as played and play the top queued song. |
 | POST | `/songs/:id/vote` | logged in | Vote. Body: `{ value: 1 }` or `{ value: -1 }`. |
+| DELETE | `/songs/:id/vote` | logged in | Take back your vote on a queued song. |
+| POST | `/rooms/:code/skip-vote` | logged in | Vote to skip the song that is playing. Skips once at least half the people in the room have voted. |
 | DELETE | `/songs/:id` | host, or whoever added it | Remove a queued song. |
 | GET | `/health` | anyone | Server and database status. |
 | GET | `/network` | anyone | The computer's Wi-Fi address in development, so invite links and QR codes work on phones. Returns `null` in production. |
 
-`GET /rooms`, `POST /rooms/:code/join`, `PATCH /rooms/:code`, `DELETE /rooms/:code/members/:userId` and `GET /network` are not in the original brief. They were added for the dashboard room lists, invite links and host controls.
+`GET /rooms`, `POST /rooms/:code/join`, `PATCH /rooms/:code`, `DELETE /rooms/:code/members/:userId`, `DELETE /songs/:id/vote`, `POST /rooms/:code/skip-vote` and `GET /network` are not in the original brief. They were added for the dashboard room lists, invite links, host controls and smarter voting.
 
 Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allowed), 404 (not found), 409 (duplicate), 502 (YouTube unreachable).
 
@@ -236,6 +239,7 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 | server to client | `activity` | `{ id, actorId, type, text }` | Short notices: someone joined, added or upvoted a song, the host removed a song, a new song started. |
 | client to server | `playback` | `{ songId, position, duration, playing }` | The host player, every 3 seconds and whenever it pauses or resumes. Ignored unless it comes from the host. |
 | server to client | `playback` | same, plus `savedAt` | Relayed to everyone else in the room, and sent to anyone who joins later. |
+| server to client | `skip-votes` | `{ songId, votes, needed }` | When someone votes to skip, and whenever people join or leave while there are skip votes. |
 | server to client | `room-settings` | `{ locked, maxSongsPerGuest }` | When the host changes a setting. |
 | server to client | `removed` | `{}` | Sent only to a guest the host removed, and to a removed guest who tries to join again. |
 | server to client | `room-closed` | `{}` | When the host closes the room. |
@@ -244,7 +248,10 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 
 - Login is required for everything except register, login and health.
 - Queue order is highest score first; the earliest added song wins a tie.
-- One vote per user per song. Voting again replaces the earlier vote.
+- One vote per user per song. Voting again replaces the earlier vote, and a user can take their vote back.
+- Each vote is saved in a single database update that also recalculates the score, so votes sent at the same moment from different phones are never lost.
+- Everyone can see who voted for and against each song.
+- Anyone can vote to skip the playing song, once per song. It is skipped when the votes reach half the people currently in the room, rounded up (1 of 1, 1 of 2, 2 of 3, 2 of 4). The server checks again whenever someone joins or leaves, so if people leave and the votes are now enough, the song is skipped straight away.
 - Only the host can skip, close the room, or remove any song. Someone who added a song may remove their own.
 - Links must be YouTube links (`youtube.com/watch`, `youtu.be`, `shorts`, `embed`, `live`, `music.youtube.com`).
 - A song that is already queued or playing in a room cannot be added again.

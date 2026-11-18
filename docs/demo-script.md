@@ -44,12 +44,12 @@
 **2:30 to 3:15, live voting.**
 - Ali upvotes the PSY song. It jumps to the top in every window.
 - Sara upvotes Rick Astley: both songs now have 1, and Rick stays second, "because the earlier song wins a tie".
-- Sara presses the down arrow on the same song: the score drops by 2. "One vote per user per song; a new vote replaces the old one."
+- Sara presses the down arrow on the same song: the score drops by 2. "One vote per user per song; a new vote replaces the old one." She taps it again and her vote is taken back. Tap the score to show who voted.
 
 **3:15 to 4:00, host player and skip.**
 - In the Host window click "Start the music". "Browsers block sound until a click, which is why this button exists." The top song plays.
 - Point at Sara's window: "Now playing" changed, the song left her queue, and her progress bar follows the host's video. "Only the host's socket is allowed to send the position; the server ignores it from anyone else."
-- Click "Skip". The next song starts on the host, every window updates, and the skipped song moves to "Recently played". "When a song ends on its own the player moves on by itself, and a video that cannot be embedded is skipped with a notice."
+- Instead of the host skipping, Sara and Ali both press "Vote to skip". With 3 people in the room 2 votes are needed, so the second vote skips the song for everyone and it moves to "Recently played". "The server decides when half the room agrees; guests can't just skip on their own." "When a song ends on its own the player moves on by itself, and a video that cannot be embedded is skipped with a notice."
 
 **3:55 to 4:00, host controls (optional, if time allows).** Under "Room controls", switch on "Lock the queue": Sara's add box turns into a lock notice, but she can still vote. Switch it off again.
 
@@ -69,7 +69,7 @@
   ```
 
 **4:30 to 5:00, tests and close.**
-- Show the result: 77 tests passing across registration, login, voting rules, host-only protection, host controls and the live Socket.IO events. "They run against an in-memory MongoDB, so they never touch the real database."
+- Show the result: 89 tests passing across registration, login, voting rules, host-only protection, host controls, simultaneous votes, vote to skip and the live Socket.IO events. "They run against an in-memory MongoDB, so they never touch the real database."
 - In the Host window click "Close room" and confirm. Sara and Ali both see "This room has been closed".
 
 ## If something goes wrong

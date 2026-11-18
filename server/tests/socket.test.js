@@ -73,8 +73,11 @@ beforeAll(async () => {
   baseUrl = `http://localhost:${server.address().port}`
 })
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 200))
+
 afterAll(async () => {
   await closeSocket()
+  await settle()
   await stopDatabase()
 })
 
@@ -85,9 +88,10 @@ beforeEach(async () => {
   room = await createRoom(host.token)
 })
 
-afterEach(() => {
+afterEach(async () => {
   openSockets.forEach((socket) => socket.disconnect())
   openSockets = []
+  await settle()
 })
 
 describe('socket connection', () => {
@@ -181,6 +185,63 @@ describe('removing a guest live', () => {
     await request(app).patch(`/api/rooms/${room.code}`).set('Authorization', `Bearer ${host.token}`).send({ locked: true })
 
     expect(await settings).toEqual({ locked: true, maxSongsPerGuest: 0 })
+  })
+})
+
+describe('vote to skip with people in the room', () => {
+  test('the song is skipped only once half the room agrees', async () => {
+    const other = await registerUser('Other')
+    await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    await addSong(guest.token, room.code, 'bbbbbbbbbbb')
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+
+    const hostSocket = await joinAs(host.token)
+    const update = waitForPresenceCount(hostSocket, 3)
+    await joinAs(guest.token)
+    await joinAs(other.token)
+    await update
+
+    const skipVote = (token) => request(app).post(`/api/rooms/${room.code}/skip-vote`).set('Authorization', `Bearer ${token}`)
+
+    const progress = waitFor(hostSocket, 'skip-votes')
+    const first = await skipVote(guest.token)
+    expect(first.body).toMatchObject({ skipped: false, needed: 2 })
+    expect((await progress).votes).toHaveLength(1)
+
+    const again = await skipVote(guest.token)
+    expect(again.status).toBe(409)
+    expect(again.body.error).toBe('You already voted to skip this song')
+
+    const nowPlaying = waitFor(hostSocket, 'now-playing')
+    const second = await skipVote(other.token)
+    expect(second.body.skipped).toBe(true)
+    expect((await nowPlaying).currentSong.youtubeId).toBe('bbbbbbbbbbb')
+  })
+})
+
+describe('vote to skip when people leave', () => {
+  test('if people leave and the votes are now enough, the song is skipped', async () => {
+    const other = await registerUser('Other')
+    const third = await registerUser('Third')
+    await addSong(guest.token, room.code, 'aaaaaaaaaaa')
+    await addSong(guest.token, room.code, 'bbbbbbbbbbb')
+    await request(app).post(`/api/rooms/${room.code}/next`).set('Authorization', `Bearer ${host.token}`)
+
+    const hostSocket = await joinAs(host.token)
+    const everyone = waitForPresenceCount(hostSocket, 4)
+    await joinAs(guest.token)
+    const otherSocket = await joinAs(other.token)
+    const thirdSocket = await joinAs(third.token)
+    await everyone
+
+    const first = await request(app).post(`/api/rooms/${room.code}/skip-vote`).set('Authorization', `Bearer ${guest.token}`)
+    expect(first.body).toMatchObject({ skipped: false, needed: 2 })
+
+    const nowPlaying = waitFor(hostSocket, 'now-playing')
+    otherSocket.disconnect()
+    thirdSocket.disconnect()
+
+    expect((await nowPlaying).currentSong.youtubeId).toBe('bbbbbbbbbbb')
   })
 })
 

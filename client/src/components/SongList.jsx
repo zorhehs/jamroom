@@ -1,7 +1,7 @@
 import Icon from './Icon.jsx'
 import SongItem from './SongItem.jsx'
 
-const SongList = ({ queue, userId, isHost, onVote, onRemove }) => {
+const SongList = ({ queue, userId, isHost, onVote, onClearVote, onRemove }) => {
   if (queue.length === 0) {
     return (
       <div className="empty">
@@ -22,6 +22,7 @@ const SongList = ({ queue, userId, isHost, onVote, onRemove }) => {
           userId={userId}
           isHost={isHost}
           onVote={onVote}
+          onClearVote={onClearVote}
           onRemove={onRemove}
         />
       ))}

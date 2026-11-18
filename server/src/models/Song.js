@@ -15,6 +15,7 @@ const songSchema = new mongoose.Schema({
   thumbnail: { type: String, required: true },
   addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   votes: [voteSchema],
+  skipVotes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   score: { type: Number, default: 0 },
   status: { type: String, enum: ['queued', 'playing', 'played'], default: 'queued' },
   playedAt: { type: Date, default: null },

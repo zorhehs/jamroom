@@ -7,8 +7,12 @@ import hostControlRoutes from './routes/hostControls.js'
 import songRoutes from './routes/songs.js'
 import networkRoutes from './routes/network.js'
 import { notFound, errorHandler } from './middleware/errors.js'
+import { onPeopleChanged } from './socket.js'
+import { recheckSkipVotes } from './services/skipVotes.js'
 
 const app = express()
+
+onPeopleChanged(recheckSkipVotes)
 
 app.use(cors({ origin: process.env.CLIENT_URL }))
 app.use(express.json())
