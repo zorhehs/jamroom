@@ -6,6 +6,9 @@ const roomSchema = new mongoose.Schema({
   host: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   currentSong: { type: mongoose.Schema.Types.ObjectId, ref: 'Song', default: null },
   members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  banned: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  locked: { type: Boolean, default: false },
+  maxSongsPerGuest: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now }
 })
 

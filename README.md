@@ -176,6 +176,9 @@ erDiagram
     ObjectId host "User"
     ObjectId currentSong "Song or null"
     array members "Users who joined"
+    array banned "Users the host removed"
+    boolean locked "only the host can add"
+    number maxSongsPerGuest "0 means no limit"
     date createdAt
   }
   SONG {
@@ -209,6 +212,8 @@ All routes start with `/api`. Every error has the same shape: `{ "error": "messa
 | GET | `/rooms/:code` | logged in | Room details, queue, current song and recently played songs. |
 | POST | `/rooms/:code/join` | logged in | Same as GET, and records you as a member so the room shows on your dashboard. |
 | DELETE | `/rooms/:code` | host only | Close the room and delete its songs. |
+| PATCH | `/rooms/:code` | host only | Change settings. Body: `{ locked }` and/or `{ maxSongsPerGuest }` (0 to 20, 0 means no limit). |
+| DELETE | `/rooms/:code/members/:userId` | host only | Remove a guest: they are sent out, cannot come back, and their queued songs are deleted. |
 | POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`. |
 | POST | `/rooms/:code/next` | host only | Mark the current song as played and play the top queued song. |
 | POST | `/songs/:id/vote` | logged in | Vote. Body: `{ value: 1 }` or `{ value: -1 }`. |
@@ -216,7 +221,7 @@ All routes start with `/api`. Every error has the same shape: `{ "error": "messa
 | GET | `/health` | anyone | Server and database status. |
 | GET | `/network` | anyone | The computer's Wi-Fi address in development, so invite links and QR codes work on phones. Returns `null` in production. |
 
-`GET /rooms`, `POST /rooms/:code/join` and `GET /network` are not in the original brief. They were added for the dashboard room lists and for invite links.
+`GET /rooms`, `POST /rooms/:code/join`, `PATCH /rooms/:code`, `DELETE /rooms/:code/members/:userId` and `GET /network` are not in the original brief. They were added for the dashboard room lists, invite links and host controls.
 
 Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allowed), 404 (not found), 409 (duplicate), 502 (YouTube unreachable).
 
@@ -231,6 +236,8 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 | server to client | `activity` | `{ id, actorId, type, text }` | Short notices: someone joined, added or upvoted a song, the host removed a song, a new song started. |
 | client to server | `playback` | `{ songId, position, duration, playing }` | The host player, every 3 seconds and whenever it pauses or resumes. Ignored unless it comes from the host. |
 | server to client | `playback` | same, plus `savedAt` | Relayed to everyone else in the room, and sent to anyone who joins later. |
+| server to client | `room-settings` | `{ locked, maxSongsPerGuest }` | When the host changes a setting. |
+| server to client | `removed` | `{}` | Sent only to a guest the host removed, and to a removed guest who tries to join again. |
 | server to client | `room-closed` | `{}` | When the host closes the room. |
 
 ## Rules enforced on the server
@@ -244,6 +251,9 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 - Title and thumbnail come from YouTube's oEmbed endpoint, which needs no API key. A video that oEmbed reports as not embeddable is rejected when it is added. If a video still fails in the player, the host player skips it and shows a notice.
 - Passwords are hashed with bcrypt. Tokens expire after 7 days.
 - Only the host's socket can send playback progress; the same message from a guest is ignored.
+- When the host locks the queue, guests cannot add songs (they can still vote). The host can always add.
+- With a song limit, a guest cannot have more than that many songs waiting in the queue. Songs that are playing or played do not count. The host has no limit.
+- A guest the host removed gets 403 "The host removed you from this room" on every room and song request, and their socket is turned away.
 - Songs that finished playing are kept as history (newest first, last 10) and can be added again.
 
 ## How JWT works here

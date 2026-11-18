@@ -14,6 +14,7 @@ export const useRoom = (code, userId) => {
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
   const [closed, setClosed] = useState(false)
+  const [removed, setRemoved] = useState(false)
   const socketRef = useRef(null)
   const { toasts, showToast, removeToast } = useToasts()
 
@@ -53,6 +54,10 @@ export const useRoom = (code, userId) => {
     }
   }
 
+  const handleSettings = (settings) => {
+    setRoom((current) => (current ? { ...current, ...settings } : current))
+  }
+
   const handlePlayback = (data) => {
     setPlayback({ ...data, receivedAt: Date.now() })
   }
@@ -76,7 +81,9 @@ export const useRoom = (code, userId) => {
     socket.on('presence', (data) => setPeople(data.people))
     socket.on('activity', handleActivity)
     socket.on('playback', handlePlayback)
+    socket.on('room-settings', handleSettings)
     socket.on('room-closed', () => setClosed(true))
+    socket.on('removed', () => setRemoved(true))
     socket.io.on('reconnect', refreshRoom)
     return () => socket.disconnect()
   }, [code])
@@ -103,6 +110,14 @@ export const useRoom = (code, userId) => {
     applyState(await request(`/rooms/${code}/next`, 'POST'))
   }
 
+  const updateSettings = async (changes) => {
+    applyState(await request(`/rooms/${code}`, 'PATCH', changes))
+  }
+
+  const removePerson = async (userId) => {
+    applyState(await request(`/rooms/${code}/members/${userId}`, 'DELETE'))
+  }
+
   const closeRoom = async () => {
     await request(`/rooms/${code}`, 'DELETE')
   }
@@ -120,11 +135,14 @@ export const useRoom = (code, userId) => {
     error,
     live,
     closed,
+    removed,
     addSong,
     vote,
     removeSong,
     playNext,
     closeRoom,
+    updateSettings,
+    removePerson,
     sendPlayback
   }
 }

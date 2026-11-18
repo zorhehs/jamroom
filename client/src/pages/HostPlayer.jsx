@@ -7,12 +7,13 @@ import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
 import InviteCard from '../components/InviteCard.jsx'
 import Loading from '../components/Loading.jsx'
+import PlayerPanel from '../components/PlayerPanel.jsx'
 import QueueSection from '../components/QueueSection.jsx'
 import RoomClosed from '../components/RoomClosed.jsx'
+import RoomControls from '../components/RoomControls.jsx'
 import RoomError from '../components/RoomError.jsx'
 import RoomHead from '../components/RoomHead.jsx'
 import Toasts from '../components/Toasts.jsx'
-import YouTubePlayer from '../components/YouTubePlayer.jsx'
 
 const StartPanel = ({ nextSong, onStart }) => {
   return (
@@ -41,25 +42,10 @@ const HostPlayer = () => {
   const { code } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const {
-    room,
-    queue,
-    currentSong,
-    history,
-    people,
-    toasts,
-    removeToast,
-    loading,
-    error,
-    live,
-    closed,
-    addSong,
-    vote,
-    removeSong,
-    playNext,
-    closeRoom,
-    sendPlayback
-  } = useRoom(code, user.id)
+  const roomState = useRoom(code, user.id)
+  const { room, queue, currentSong, history, people, toasts, removeToast } = roomState
+  const { loading, error, live, closed, addSong, vote, removeSong, playNext, closeRoom } = roomState
+  const { updateSettings, removePerson, sendPlayback } = roomState
   const [started, setStarted] = useState(false)
   const [notice, setNotice] = useState('')
   const [skipping, setSkipping] = useState(false)
@@ -132,46 +118,33 @@ const HostPlayer = () => {
   return (
     <section className="host-layout">
       <Toasts toasts={toasts} onClose={removeToast} />
+
       <div className="area-head">
         <RoomHead room={room} live={live} people={people} subtitle="Host player" />
       </div>
 
       <div className="area-player">
         {!started && <StartPanel nextSong={currentSong || queue[0]} onStart={() => setStarted(true)} />}
-
         {started && currentSong && (
-          <div className="player-wrap">
-            <YouTubePlayer
-              videoId={currentSong.youtubeId}
-              onEnded={() => advance('')}
-              onProgress={handleProgress}
-              onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
-            />
-            <div className="player-bar">
-              <img className="player-art" src={currentSong.thumbnail} alt="" />
-              <div className="song-info">
-                <p className="label">
-                  <span className="eq" aria-hidden="true"><i /><i /><i /></span>
-                  Now playing
-                </p>
-                <p className="now-title">{currentSong.title}</p>
-                <p className="song-meta">Added by {currentSong.addedBy.name}</p>
-              </div>
-              <button className="button" onClick={() => advance('')} disabled={skipping}>
-                <Icon name="next" size={18} />
-                {skipping ? 'Skipping' : 'Skip'}
-              </button>
-            </div>
-          </div>
+          <PlayerPanel
+            song={currentSong}
+            skipping={skipping}
+            onSkip={() => advance('')}
+            onEnded={() => advance('')}
+            onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
+            onProgress={handleProgress}
+          />
         )}
-
         {started && !currentSong && <NothingPlaying />}
-
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
 
       <div className="area-invite">
         <InviteCard room={room} showQr />
+      </div>
+
+      <div className="area-settings">
+        <RoomControls room={room} people={people} onUpdate={updateSettings} onRemovePerson={removePerson} />
       </div>
 
       <div className="area-actions host-actions">

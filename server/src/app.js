@@ -3,6 +3,7 @@ import cors from 'cors'
 import healthRoutes from './routes/health.js'
 import authRoutes from './routes/auth.js'
 import roomRoutes from './routes/rooms.js'
+import hostControlRoutes from './routes/hostControls.js'
 import songRoutes from './routes/songs.js'
 import networkRoutes from './routes/network.js'
 import { notFound, errorHandler } from './middleware/errors.js'
@@ -15,6 +16,7 @@ app.use(express.json())
 app.use('/api/health', healthRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/rooms', roomRoutes)
+app.use('/api/rooms', hostControlRoutes)
 app.use('/api/songs', songRoutes)
 app.use('/api/network', networkRoutes)
 

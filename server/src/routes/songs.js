@@ -2,7 +2,7 @@ import { Router } from 'express'
 import Room from '../models/Room.js'
 import Song from '../models/Song.js'
 import { requireAuth } from '../middleware/auth.js'
-import { isHost } from '../middleware/room.js'
+import { isHost, checkNotBanned } from '../middleware/room.js'
 import { sendQueueUpdate } from '../services/roomState.js'
 import { sendActivity } from '../socket.js'
 import { HttpError } from '../utils/HttpError.js'
@@ -18,6 +18,7 @@ const loadSong = async (req, res, next) => {
   }
   req.song = song
   req.room = await Room.findById(song.room)
+  checkNotBanned(req.room, req.user)
   next()
 }
 

@@ -15,20 +15,25 @@ const loadYouTubeApi = () => {
   return apiPromise
 }
 
+const isPlaying = (state) => {
+  const states = window.YT.PlayerState
+  return state === states.PLAYING || state === states.BUFFERING
+}
+
 const readProgress = (player) => {
   return {
     position: player.getCurrentTime(),
     duration: player.getDuration(),
-    playing: player.getPlayerState() === window.YT.PlayerState.PLAYING
+    playing: isPlaying(player.getPlayerState())
   }
 }
 
-const YouTubePlayer = ({ videoId, onEnded, onError, onProgress }) => {
+const YouTubePlayer = ({ videoId, onReady, onEnded, onError, onProgress }) => {
   const holderRef = useRef(null)
   const handlersRef = useRef({ onEnded, onError })
   const [loadFailed, setLoadFailed] = useState(false)
 
-  handlersRef.current = { onEnded, onError, onProgress }
+  handlersRef.current = { onReady, onEnded, onError, onProgress }
 
   useEffect(() => {
     let player = null
@@ -53,6 +58,11 @@ const YouTubePlayer = ({ videoId, onEnded, onError, onProgress }) => {
         height: '100%',
         playerVars: { autoplay: 1, playsinline: 1 },
         events: {
+          onReady: (event) => {
+            if (handlersRef.current.onReady) {
+              handlersRef.current.onReady(event.target)
+            }
+          },
           onStateChange: (event) => {
             if (event.data === window.YT.PlayerState.ENDED) {
               handlersRef.current.onEnded()

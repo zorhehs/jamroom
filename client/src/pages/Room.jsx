@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
+import { songLimitHint } from '../utils/songLimit.js'
 import AddSongForm from '../components/AddSongForm.jsx'
 import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
@@ -10,32 +11,20 @@ import Loading from '../components/Loading.jsx'
 import NowPlaying from '../components/NowPlaying.jsx'
 import QueueSection from '../components/QueueSection.jsx'
 import RoomClosed from '../components/RoomClosed.jsx'
+import RoomControls from '../components/RoomControls.jsx'
 import RoomError from '../components/RoomError.jsx'
 import RoomHead from '../components/RoomHead.jsx'
+import RoomRemoved from '../components/RoomRemoved.jsx'
 import Toasts from '../components/Toasts.jsx'
 
 const Room = () => {
   const { code } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const {
-    room,
-    queue,
-    currentSong,
-    history,
-    people,
-    playback,
-    toasts,
-    removeToast,
-    loading,
-    error,
-    live,
-    closed,
-    addSong,
-    vote,
-    removeSong,
-    closeRoom
-  } = useRoom(code, user.id)
+  const roomState = useRoom(code, user.id)
+  const { room, queue, currentSong, history, people, playback, toasts, removeToast } = roomState
+  const { loading, error, live, closed, removed, addSong, vote, removeSong, closeRoom } = roomState
+  const { updateSettings, removePerson } = roomState
   const [notice, setNotice] = useState('')
 
   const runAction = async (action) => {
@@ -60,6 +49,9 @@ const Room = () => {
   if (closed) {
     return <RoomClosed />
   }
+  if (removed) {
+    return <RoomRemoved />
+  }
   if (loading) {
     return <Loading text="Opening room..." />
   }
@@ -67,9 +59,12 @@ const Room = () => {
     return <RoomError message={error} />
   }
 
+  const lockedForMe = room.locked && !room.isHost
+
   return (
     <section className="room-layout">
       <Toasts toasts={toasts} onClose={removeToast} />
+
       <div className="area-head">
         <RoomHead room={room} live={live} people={people} subtitle="Room" />
       </div>
@@ -79,7 +74,7 @@ const Room = () => {
       </div>
 
       <div className="area-add">
-        <AddSongForm onAdd={addSong} sticky />
+        <AddSongForm onAdd={addSong} sticky locked={lockedForMe} hint={songLimitHint(room, queue, user.id)} />
       </div>
 
       <div className="area-queue">
@@ -96,6 +91,12 @@ const Room = () => {
       <div className="area-invite">
         <InviteCard room={room} showQr={false} />
       </div>
+
+      {room.isHost && (
+        <div className="area-settings">
+          <RoomControls room={room} people={people} onUpdate={updateSettings} onRemovePerson={removePerson} />
+        </div>
+      )}
 
       <div className="area-history">
         <History history={history} onAddAgain={addSong} />

@@ -51,6 +51,8 @@
 - Point at Sara's window: "Now playing" changed, the song left her queue, and her progress bar follows the host's video. "Only the host's socket is allowed to send the position; the server ignores it from anyone else."
 - Click "Skip". The next song starts on the host, every window updates, and the skipped song moves to "Recently played". "When a song ends on its own the player moves on by itself, and a video that cannot be embedded is skipped with a notice."
 
+**3:55 to 4:00, host controls (optional, if time allows).** Under "Room controls", switch on "Lock the queue": Sara's add box turns into a lock notice, but she can still vote. Switch it off again.
+
 **4:00 to 4:30, a refused host-only action.**
 - In Sara's window, point out that she has no Skip, Close or host player button.
 - "Hiding buttons is not security, so the server checks too." Open the console with Cmd+Option+J (Chrome may ask you to type `allow pasting` first) and run:
@@ -67,7 +69,7 @@
   ```
 
 **4:30 to 5:00, tests and close.**
-- Show the result: 55 tests passing across registration, login, voting rules, host-only protection and the live Socket.IO events. "They run against an in-memory MongoDB, so they never touch the real database."
+- Show the result: 77 tests passing across registration, login, voting rules, host-only protection, host controls and the live Socket.IO events. "They run against an in-memory MongoDB, so they never touch the real database."
 - In the Host window click "Close room" and confirm. Sara and Ali both see "This room has been closed".
 
 ## If something goes wrong

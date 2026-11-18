@@ -69,6 +69,15 @@ npm --prefix server run seed
 - [ ] 41. Click Skip. Everyone gets a "Now playing: ..." notice, and the previous song appears under "Recently played".
 - [ ] 42. Under "Recently played", click "Again" on a song. It goes back into the queue. Clicking "Again" on a song that is already queued shows "This song is already in the room".
 
+## Host controls
+
+- [ ] 43. In the host player, start the music and press the pause button. The video pauses, the button changes to play, and Sara's progress bar shows "Paused". Press play to continue.
+- [ ] 44. Drag the volume slider and press the speaker icon. The volume changes and mute works.
+- [ ] 45. Under "Room controls", switch on "Lock the queue". Sara's add box is replaced by "The host has locked the queue" and she gets a notice. She can still vote. The host can still add songs.
+- [ ] 46. Switch the lock off and set "Songs per guest" to 1. Sara sees how many songs she has left; once she has one waiting, adding another shows "You can have at most 1 song in the queue at once".
+- [ ] 47. Under "People here now", press "Remove" next to Sara and confirm. Sara's page changes to "You were removed from this room", her queued songs disappear, and the host's count drops. Reloading does not let her back in.
+- [ ] 48. As Sara, run the console command from the demo script against `/api/rooms/<code>` with `method: 'PATCH'` and body `{"locked": true}`. It returns 403 "Only the host can do this".
+
 ## Phone and layout
 
 - [ ] 31. On a phone, the room page shows "Now playing", then the ranked queue, with the add-song box fixed to the bottom of the screen. Nothing scrolls sideways.

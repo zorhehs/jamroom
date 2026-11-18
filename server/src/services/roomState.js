@@ -10,6 +10,8 @@ export const toPublicRoom = (room, user) => {
     name: room.name,
     host: { id: room.host._id, name: room.host.name },
     isHost: isHost(room, user),
+    locked: room.locked,
+    maxSongsPerGuest: room.maxSongsPerGuest,
     createdAt: room.createdAt
   }
 }

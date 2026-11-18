@@ -15,6 +15,12 @@ const paths = {
   door: 'M6 21V4h12v17M3 21h18M14 12h.01',
   tv: 'M3 6h18v12H3zM8 21h8',
   close: 'M6 6l12 12M18 6L6 18',
+  pause: 'M7 5h3v14H7zM14 5h3v14h-3z',
+  volume: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
+  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+  unlock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2',
+  userx: 'M15 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 8l5 5M22 8l-5 5',
   users: 'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 20v-2a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8'
 }
 

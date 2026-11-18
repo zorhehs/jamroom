@@ -688,12 +688,16 @@ input:focus-visible,
   order: 4;
 }
 
-.room-layout .area-history {
+.room-layout .area-settings {
   order: 5;
 }
 
-.room-layout .area-actions {
+.room-layout .area-history {
   order: 6;
+}
+
+.room-layout .area-actions {
+  order: 7;
 }
 
 .room-head h2 {
@@ -1132,12 +1136,16 @@ input:focus-visible,
   order: 5;
 }
 
-.host-layout .area-history {
+.host-layout .area-settings {
   order: 6;
 }
 
-.host-layout .area-actions {
+.host-layout .area-history {
   order: 7;
+}
+
+.host-layout .area-actions {
+  order: 8;
 }
 
 .visually-hidden {
@@ -1327,6 +1335,244 @@ input:focus-visible,
   white-space: nowrap;
 }
 
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.control {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.control:hover {
+  border-color: #3a4152;
+}
+
+.control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.control-main {
+  width: 56px;
+  height: 56px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.control-main:hover {
+  background: #d4ff6b;
+  border-color: #d4ff6b;
+}
+
+.control-small {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+
+.control:focus-visible,
+.switch:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  margin-left: auto;
+  max-width: 260px;
+}
+
+.volume input {
+  flex: 1;
+  min-width: 60px;
+  min-height: 0;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--level), rgba(255, 255, 255, 0.15) var(--level));
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.volume input::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.volume input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.setting {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.setting-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.setting-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.switch {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch-on .switch-knob {
+  transform: translateX(22px);
+  background: var(--accent-text);
+}
+
+.switch:disabled {
+  opacity: 0.6;
+}
+
+.people-here {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.person-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.person .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 0.75rem;
+}
+
+.person-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: var(--radius-small);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  text-align: center;
+}
+
 @media (max-width: 420px) {
   .page {
     padding-top: 16px;
@@ -1398,10 +1644,11 @@ input:focus-visible,
       'head add'
       'now queue'
       'invite queue'
+      'settings queue'
       'actions queue'
       'history queue'
       '. queue';
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto auto 1fr;
     column-gap: 32px;
     row-gap: 20px;
     align-items: start;
@@ -1427,6 +1674,10 @@ input:focus-visible,
 
   .room-layout .area-history {
     grid-area: history;
+  }
+
+  .room-layout .area-settings {
+    grid-area: settings;
   }
 
   .room-layout .area-add {
@@ -1460,10 +1711,11 @@ input:focus-visible,
       'head add'
       'player queue'
       'invite queue'
+      'settings queue'
       'actions queue'
       'history queue'
       '. queue';
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto auto 1fr;
     column-gap: 28px;
     row-gap: 20px;
     align-items: start;
@@ -1490,6 +1742,10 @@ input:focus-visible,
     grid-area: history;
   }
 
+  .host-layout .area-settings {
+    grid-area: settings;
+  }
+
   .host-layout .area-add {
     grid-area: add;
     align-self: end;
@@ -1506,9 +1762,10 @@ input:focus-visible,
     grid-template-areas:
       'head player add'
       'invite player queue'
+      'settings history queue'
       'actions history queue'
       '. history queue';
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
   }
 
   .host-layout .area-head {

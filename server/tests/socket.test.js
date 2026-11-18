@@ -147,6 +147,43 @@ describe('activity notices', () => {
   })
 })
 
+describe('removing a guest live', () => {
+  const removeGuest = () => {
+    return request(app)
+      .delete(`/api/rooms/${room.code}/members/${guest.user.id}`)
+      .set('Authorization', `Bearer ${host.token}`)
+  }
+
+  test('the removed guest is told and disappears from the list', async () => {
+    const hostSocket = await joinAs(host.token)
+    const guestSocket = await joinAs(guest.token)
+    const told = waitFor(guestSocket, 'removed')
+    const update = waitForPresenceCount(hostSocket, 1)
+    await removeGuest()
+
+    await told
+    const data = await update
+    expect(data.people.map((person) => person.name)).toEqual(['Host'])
+  })
+
+  test('a removed guest who tries to join again is turned away', async () => {
+    await removeGuest()
+    const socket = await connectAs(guest.token)
+    const told = waitFor(socket, 'removed')
+    socket.emit('join-room', room.code)
+
+    await expect(told).resolves.toEqual({})
+  })
+
+  test('everyone hears when the host locks the queue', async () => {
+    const guestSocket = await joinAs(guest.token)
+    const settings = waitFor(guestSocket, 'room-settings')
+    await request(app).patch(`/api/rooms/${room.code}`).set('Authorization', `Bearer ${host.token}`).send({ locked: true })
+
+    expect(await settings).toEqual({ locked: true, maxSongsPerGuest: 0 })
+  })
+})
+
 describe('playback progress', () => {
   const progress = { songId: 'song-1', position: 42, duration: 200, playing: true }
 

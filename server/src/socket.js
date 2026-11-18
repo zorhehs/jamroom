@@ -61,6 +61,10 @@ const joinRoom = async (socket, code) => {
     return
   }
   const user = socket.data.user
+  if (room.banned.some((id) => id.equals(user.id))) {
+    socket.emit('removed', {})
+    return
+  }
   const people = await listPeople(roomCode)
   const alreadyHere = people.some((person) => person.id === user.id)
 
@@ -114,6 +118,20 @@ export const setupSocket = (server) => {
     socket.on('playback', (data) => relayPlayback(socket, data))
     socket.on('disconnect', () => leaveRoom(socket))
   })
+}
+
+export const removeFromRoom = async (code, userId) => {
+  if (!io) {
+    return
+  }
+  const sockets = await io.in(code).fetchSockets()
+  for (const item of sockets) {
+    if (item.data.user.id === userId) {
+      item.emit('removed', {})
+      item.leave(code)
+    }
+  }
+  await sendPresence(code)
 }
 
 export const closeSocket = () => {

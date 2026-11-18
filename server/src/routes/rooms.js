@@ -79,12 +79,31 @@ router.delete('/:code', loadRoom, requireHost, async (req, res) => {
   res.json({ message: 'Room closed' })
 })
 
+const songWord = (count) => (count === 1 ? 'song' : 'songs')
+
+const checkCanAdd = async (room, user) => {
+  if (isHost(room, user)) {
+    return
+  }
+  if (room.locked) {
+    throw new HttpError(403, 'The host has locked the queue, so new songs can\'t be added right now')
+  }
+  const limit = room.maxSongsPerGuest
+  if (limit > 0) {
+    const count = await Song.countDocuments({ room: room._id, addedBy: user._id, status: 'queued' })
+    if (count >= limit) {
+      throw new HttpError(403, `You can have at most ${limit} ${songWord(limit)} in the queue at once. Wait for one of yours to play`)
+    }
+  }
+}
+
 router.post('/:code/songs', loadRoom, async (req, res) => {
   const body = req.body || {}
   const youtubeId = parseYoutubeId(body.url)
   if (!youtubeId) {
     throw new HttpError(400, 'Please paste a valid YouTube link')
   }
+  await checkCanAdd(req.room, req.user)
 
   const duplicate = await Song.exists({
     room: req.room._id,

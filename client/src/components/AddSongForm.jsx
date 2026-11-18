@@ -1,10 +1,25 @@
 import { useState } from 'react'
 import Icon from './Icon.jsx'
 
-const AddSongForm = ({ onAdd, sticky }) => {
+const LockedBar = ({ sticky }) => {
+  return (
+    <div className={sticky ? 'add add-sticky' : 'add'}>
+      <p className="locked" role="status">
+        <Icon name="lock" size={18} />
+        The host has locked the queue. You can still vote.
+      </p>
+    </div>
+  )
+}
+
+const AddSongForm = ({ onAdd, sticky, locked, hint }) => {
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
+
+  if (locked) {
+    return <LockedBar sticky={sticky} />
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -22,6 +37,7 @@ const AddSongForm = ({ onAdd, sticky }) => {
   return (
     <form className={sticky ? 'add add-sticky' : 'add'} onSubmit={handleSubmit}>
       {error && <p className="error add-error" role="alert">{error}</p>}
+      {!error && hint && <p className="muted small">{hint}</p>}
       <div className="add-row">
         <input
           type="text"
