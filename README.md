@@ -67,6 +67,8 @@ npm --prefix client run dev
 
 Then open http://localhost:5173.
 
+If Atlas is slow or briefly unreachable, the server does not give up straight away: it tries to connect up to 5 times, 3 seconds apart, and prints each failed attempt. If all 5 fail it stops with a message telling you to check `MONGO_URI`, your internet connection and Network Access in Atlas.
+
 To join from a phone, connect the phone to the same Wi-Fi and open the "Network" address that the client command prints, for example `http://192.168.1.20:5173`. The client forwards `/api` and `/socket.io` to the server, so the phone only needs to reach port 5173.
 
 ## Inviting friends
