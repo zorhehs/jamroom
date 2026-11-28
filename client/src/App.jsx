@@ -1,4 +1,5 @@
 import { Routes, Route } from 'react-router-dom'
+import Backdrop from './components/Backdrop.jsx'
 import Header from './components/Header.jsx'
 import ServerStatus from './components/ServerStatus.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
@@ -13,6 +14,7 @@ import NotFound from './pages/NotFound.jsx'
 const App = () => {
   return (
     <>
+      <Backdrop />
       <Header />
       <ServerStatus />
       <main className="page">

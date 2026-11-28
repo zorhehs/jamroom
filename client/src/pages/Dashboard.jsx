@@ -26,9 +26,7 @@ const JoinForm = () => {
   }
 
   return (
-    <form className="card form action-card" onSubmit={handleSubmit}>
-      <span className="action-icon"><Icon name="users" size={22} /></span>
-      <h3>Join a room</h3>
+    <form className="auth-form" onSubmit={handleSubmit}>
       <p className="muted">Type the 6-character code the host shared, or open their invite link.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <input
@@ -42,9 +40,8 @@ const JoinForm = () => {
         autoComplete="off"
         required
       />
-      <button className="button button-primary" disabled={joining}>
-        {joining ? 'Joining...' : 'Join room'}
-        <Icon name="arrow" size={18} />
+      <button className="button button-primary auth-submit" disabled={joining}>
+        {joining ? 'Joining...' : 'Join room →'}
       </button>
     </form>
   )
@@ -70,23 +67,51 @@ const CreateForm = () => {
   }
 
   return (
-    <form className="card form action-card" onSubmit={handleSubmit}>
-      <span className="action-icon"><Icon name="plus" size={22} /></span>
-      <h3>Host a room</h3>
+    <form className="auth-form" onSubmit={handleSubmit}>
       <p className="muted">You get a code and a QR code. Your device plays the music.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={40}
-        placeholder="Friday night"
-        aria-label="Room name"
-        required
-      />
-      <button className="button" disabled={creating}>
-        {creating ? 'Creating...' : 'Create room'}
+      <label>
+        Room name
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={40}
+          placeholder="e.g. Friday night"
+          required
+        />
+      </label>
+      <button className="button button-primary auth-submit" disabled={creating}>
+        {creating ? 'Creating...' : 'Create & open room →'}
       </button>
     </form>
+  )
+}
+
+const modes = [
+  { id: 'join', label: 'Join a room' },
+  { id: 'host', label: 'Host a room' }
+]
+
+const StartCard = () => {
+  const [mode, setMode] = useState('join')
+
+  return (
+    <div className="auth-card">
+      <div className="pill-switch" role="tablist" aria-label="Join or host a room">
+        {modes.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={mode === item.id}
+            onClick={() => setMode(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {mode === 'join' ? <JoinForm /> : <CreateForm />}
+    </div>
   )
 }
 
@@ -116,21 +141,20 @@ const Dashboard = () => {
 
   return (
     <section className="dash">
-      <div>
-        <p className="label">Dashboard</p>
-        <h2 className="page-title">Hi, {user.name}</h2>
-      </div>
-
-      <div className="dash-actions">
-        <JoinForm />
-        <CreateForm />
+      <div className="dash-hero">
+        <h1 className="dash-title">Hi, {user.name.split(' ')[0]}</h1>
+        <p className="auth-tagline">Join a friend's room or start your own.</p>
+        <StartCard />
       </div>
 
       {loading && <Loading text="Loading your rooms..." />}
       {loadError && (
         <div className="card state">
           <p className="error" role="alert">{loadError}</p>
-          <button className="button" onClick={loadRooms}>Try again</button>
+          <button className="button" onClick={loadRooms}>
+            <Icon name="arrow" size={16} />
+            Try again
+          </button>
         </div>
       )}
       {!loading && !loadError && (
