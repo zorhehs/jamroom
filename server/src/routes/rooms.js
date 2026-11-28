@@ -15,7 +15,8 @@ import {
 import { emitToRoom, sendActivity, clearPlayback } from '../socket.js'
 import { HttpError } from '../utils/HttpError.js'
 import { createRoomCode } from '../utils/roomCode.js'
-import { parseYoutubeId, fetchVideoInfo } from '../utils/youtube.js'
+import { fetchVideoInfo } from '../utils/youtube.js'
+import { findYoutubeId } from '../services/findSong.js'
 import { findPlayingSong, addSkipVote, skipIfEnoughVotes } from '../services/skipVotes.js'
 
 const router = Router()
@@ -100,11 +101,11 @@ const checkCanAdd = async (room, user) => {
 
 router.post('/:code/songs', loadRoom, async (req, res) => {
   const body = req.body || {}
-  const youtubeId = parseYoutubeId(body.url)
-  if (!youtubeId) {
-    throw new HttpError(400, 'Please paste a valid YouTube link')
+  if (typeof body.url !== 'string' || !body.url.trim()) {
+    throw new HttpError(400, 'Please paste a YouTube or Spotify song link')
   }
   await checkCanAdd(req.room, req.user)
+  const youtubeId = await findYoutubeId(body.url)
 
   const duplicate = await Song.exists({
     room: req.room._id,

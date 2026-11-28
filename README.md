@@ -8,6 +8,7 @@ Built for a Web Engineering course with the MERN stack: MongoDB Atlas, Express, 
 
 - [Setup on a Mac](#setup-on-a-mac)
 - [Running the app](#running-the-app)
+- [Song search](#song-search)
 - [Inviting friends](#inviting-friends)
 - [Demo data](#demo-data)
 - [Project layout](#project-layout)
@@ -50,6 +51,7 @@ Built for a Web Engineering course with the MERN stack: MongoDB Atlas, Express, 
    | `MONGO_URI` | Atlas connection string, with `/jamroom` as the database name. |
    | `JWT_SECRET` | Any long random string. It signs the login tokens. |
    | `CLIENT_URL` | Address of the client, used for CORS. `http://localhost:5173` in development. |
+   | `YOUTUBE_API_KEY` | Optional. Turns on "search songs by name" and Spotify links. Without it, pasting YouTube links still works. See [Song search](#song-search). |
 
    `server/.env` is listed in `.gitignore` and must never be committed.
 
@@ -70,6 +72,22 @@ Then open http://localhost:5173.
 If Atlas is slow or briefly unreachable, the server does not give up straight away: it tries to connect up to 5 times, 3 seconds apart, and prints each failed attempt. If all 5 fail it stops with a message telling you to check `MONGO_URI`, your internet connection and Network Access in Atlas.
 
 To join from a phone, connect the phone to the same Wi-Fi and open the "Network" address that the client command prints, for example `http://192.168.1.20:5173`. The client forwards `/api` and `/socket.io` to the server, so the phone only needs to reach port 5173.
+
+## Song search
+
+The add box takes three kinds of input:
+
+- **A song name**, such as `yellow coldplay`. JamRoom searches YouTube and shows up to 8 results that can be played in the player; tap Add on one.
+- **A YouTube link**, as before.
+- **A Spotify song link**, such as `https://open.spotify.com/track/...`. JamRoom reads the song name and artist from Spotify's public song page, searches YouTube for them, and adds the top result. No Spotify account is needed. Album and playlist links are refused.
+
+Searching uses the YouTube Data API, which needs a free API key:
+
+1. Open https://console.cloud.google.com, create a project, and enable **YouTube Data API v3** for it.
+2. Under **APIs & Services → Credentials**, create an **API key**. Restrict it to the YouTube Data API v3.
+3. Put it in `server/.env` as `YOUTUBE_API_KEY=...` and restart the server.
+
+The free quota allows 100 searches a day per project. Each search, and each Spotify link, uses one. JamRoom remembers each search for 10 minutes, so repeating the same search is free. When the quota runs out, search answers "Song search is unavailable right now" and pasting YouTube links keeps working.
 
 ## Inviting friends
 
@@ -217,13 +235,14 @@ All routes start with `/api`. Every error has the same shape: `{ "error": "messa
 | DELETE | `/rooms/:code` | host only | Close the room and delete its songs. |
 | PATCH | `/rooms/:code` | host only | Change settings. Body: `{ locked }` and/or `{ maxSongsPerGuest }` (0 to 20, 0 means no limit). |
 | DELETE | `/rooms/:code/members/:userId` | host only | Remove a guest: they are sent out, cannot come back, and their queued songs are deleted. |
-| POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`. |
+| POST | `/rooms/:code/songs` | logged in | Add a song. Body: `{ url }`, a YouTube or Spotify song link. |
 | POST | `/rooms/:code/next` | host only | Mark the current song as played and play the top queued song. |
 | POST | `/songs/:id/vote` | logged in | Vote. Body: `{ value: 1 }` or `{ value: -1 }`. |
 | DELETE | `/songs/:id/vote` | logged in | Take back your vote on a queued song. |
 | POST | `/rooms/:code/skip-vote` | logged in | Vote to skip the song that is playing. Skips once at least half the people in the room have voted. |
 | DELETE | `/songs/:id` | host, or whoever added it | Remove a queued song. |
-| GET | `/health` | anyone | Server and database status. |
+| GET | `/health` | anyone | Server and database status, and whether song search is set up (`search`). |
+| GET | `/search?q=...` | logged in | Search YouTube for songs by name. Returns up to 8 `{ youtubeId, title, channel, thumbnail }`. |
 | GET | `/network` | anyone | The computer's Wi-Fi address in development, so invite links and QR codes work on phones. Returns `null` in production. |
 
 `GET /rooms`, `POST /rooms/:code/join`, `PATCH /rooms/:code`, `DELETE /rooms/:code/members/:userId`, `DELETE /songs/:id/vote`, `POST /rooms/:code/skip-vote` and `GET /network` are not in the original brief. They were added for the dashboard room lists, invite links, host controls and smarter voting.
@@ -256,7 +275,7 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 - Everyone can see who voted for and against each song.
 - Anyone can vote to skip the playing song, once per song. It is skipped when the votes reach half the people currently in the room, rounded up (1 of 1, 1 of 2, 2 of 3, 2 of 4). The server checks again whenever someone joins or leaves, so if people leave and the votes are now enough, the song is skipped straight away.
 - Only the host can skip, close the room, or remove any song. Someone who added a song may remove their own.
-- Links must be YouTube links (`youtube.com/watch`, `youtu.be`, `shorts`, `embed`, `live`, `music.youtube.com`).
+- Links must be YouTube links (`youtube.com/watch`, `youtu.be`, `shorts`, `embed`, `live`, `music.youtube.com`) or Spotify song links (`open.spotify.com/track/...`, `spotify:track:...`). A Spotify link is turned into the matching YouTube video before it is added.
 - A song that is already queued or playing in a room cannot be added again.
 - Title and thumbnail come from YouTube's oEmbed endpoint, which needs no API key. A video that oEmbed reports as not embeddable is rejected when it is added. If a video still fails in the player, the host player skips it and shows a notice.
 - Passwords are hashed with bcrypt. Tokens expire after 7 days.

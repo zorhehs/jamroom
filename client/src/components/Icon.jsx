@@ -15,6 +15,7 @@ const paths = {
   door: 'M6 21V4h12v17M3 21h18M14 12h.01',
   tv: 'M3 6h18v12H3zM8 21h8',
   close: 'M6 6l12 12M18 6L6 18',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
   pause: 'M7 5h3v14H7zM14 5h3v14h-3z',
   volume: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
   mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',

@@ -23,12 +23,28 @@ export const clearDatabase = async () => {
   }
 }
 
+const jsonResponse = (data) => ({ ok: true, status: 200, json: async () => data, text: async () => JSON.stringify(data) })
+
+const htmlResponse = (html) => ({ ok: true, status: 200, text: async () => html })
+
+const fakeSearchItem = (youtubeId, title) => ({
+  id: { videoId: youtubeId },
+  snippet: { title, channelTitle: 'Test channel', thumbnails: { medium: { url: `https://img.test/${youtubeId}.jpg` } } }
+})
+
+export const fakeRequests = []
+
 export const useFakeYoutube = () => {
-  global.fetch = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ title: 'Test song', thumbnail_url: 'https://img.test/song.jpg' })
-  })
+  global.fetch = async (url) => {
+    fakeRequests.push(String(url))
+    if (String(url).includes('googleapis.com/youtube/v3/search')) {
+      return jsonResponse({ items: [fakeSearchItem('sssssssssss', 'Coldplay - Yellow &amp; more'), fakeSearchItem('ttttttttttt', 'Yellow (cover)')] })
+    }
+    if (String(url).includes('open.spotify.com/track/')) {
+      return htmlResponse('<meta property="og:title" content="Yellow"/><meta name="music:musician_description" content="Coldplay"/>')
+    }
+    return jsonResponse({ title: 'Test song', thumbnail_url: 'https://img.test/song.jpg' })
+  }
 }
 
 export const registerUser = async (name) => {

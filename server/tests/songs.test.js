@@ -65,7 +65,7 @@ describe('adding songs', () => {
       .send({ url: 'https://vimeo.com/123456' })
 
     expect(response.status).toBe(400)
-    expect(response.body.error).toBe('Please paste a valid YouTube link')
+    expect(response.body.error).toBe('Please paste a YouTube or Spotify song link')
   })
 
   test('the same song cannot be added twice to one room', async () => {
