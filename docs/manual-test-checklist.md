@@ -10,8 +10,8 @@ npm --prefix server run seed
 
 ## Accounts
 
-- [ ] 1. Open http://localhost:5173. The home page shows the JamRoom name, three steps and two buttons.
-- [ ] 2. Click "Create an account" and submit a password of 3 characters. The form refuses it.
+- [ ] 1. Open http://localhost:5173. The start page shows a large JamRoom title over a slowly moving lime and violet glow, and one card with a Log in / Create account switch (Create account selected).
+- [ ] 2. In the Create account card, submit a password of 3 characters. The form refuses it.
 - [ ] 3. Register with a new name, email and a 6+ character password. You land on the dashboard and your name is in the header.
 - [ ] 4. Reload the page. You are still logged in.
 - [ ] 5. Click "Log out", then try to open http://localhost:5173/dashboard. You are sent to the login page.
