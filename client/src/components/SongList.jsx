@@ -7,7 +7,7 @@ const SongList = ({ queue, userId, isHost, onVote, onClearVote, onRemove }) => {
       <div className="empty">
         <Icon name="music" size={28} />
         <p>The queue is empty</p>
-        <p className="muted">Paste a YouTube link to add the first song.</p>
+        <p className="muted">Search for a song or paste a YouTube or Spotify link to add the first one.</p>
       </div>
     )
   }

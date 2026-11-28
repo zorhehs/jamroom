@@ -4,14 +4,16 @@ import Icon from '../components/Icon.jsx'
 import Loading from '../components/Loading.jsx'
 
 const sampleQueue = [
-  { title: 'Blinding Lights', who: 'Sara', score: 4 },
-  { title: 'Levitating', who: 'Ali', score: 2 },
-  { title: 'Bohemian Rhapsody', who: 'Hina', score: 1 }
+  { title: 'Blinding Lights', who: 'Sara', score: 4, colors: ['#ff5c6c', '#ffb36b'], icon: 'music' },
+  { title: 'Levitating', who: 'Ali', score: 2, colors: ['#6b5bff', '#3dd6ff'], icon: 'volume' },
+  { title: 'Bohemian Rhapsody', who: 'Hina', score: 1, colors: ['#ffd23f', '#ff7ae0'], icon: 'play' }
 ]
+
+const coverStyle = (colors) => ({ background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` })
 
 const steps = [
   { icon: 'plus', title: 'Host a room', text: 'Get a 6-character code and a QR code in one click.' },
-  { icon: 'link', title: 'Friends join', text: 'They scan, sign in and paste YouTube links from their phones.' },
+  { icon: 'link', title: 'Friends join', text: 'They scan, sign in and search songs or paste YouTube and Spotify links.' },
   { icon: 'up', title: 'Everyone votes', text: 'The queue re-orders live and the top song plays next.' }
 ]
 
@@ -19,7 +21,9 @@ const PhonePreview = () => {
   return (
     <div className="preview" aria-hidden="true">
       <div className="preview-now">
-        <div className="preview-art" />
+        <div className="preview-art">
+          <Icon name="music" size={30} />
+        </div>
         <div>
           <p className="label">
             <span className="eq"><i /><i /><i /></span>
@@ -33,7 +37,9 @@ const PhonePreview = () => {
         {sampleQueue.map((song, index) => (
           <li key={song.title}>
             <span className="rank">{index + 1}</span>
-            <span className="preview-thumb" />
+            <span className="preview-thumb" style={coverStyle(song.colors)}>
+              <Icon name={song.icon} size={16} />
+            </span>
             <span className="preview-song">
               <span>{song.title}</span>
               <span className="muted small">{song.who}</span>
@@ -66,7 +72,7 @@ const Home = () => {
           <p className="label">Collaborative music rooms</p>
           <h1>One room. One queue. <span className="accent">Everyone votes.</span></h1>
           <p className="lead">
-            Friends add YouTube songs from their phones, vote them up or down, and the best song plays next on the host's screen.
+            Friends search songs or paste YouTube and Spotify links from their phones, vote them up or down, and the best song plays next on the host's screen.
           </p>
           <div className="hero-actions">
             <Link to="/register" className="button button-primary button-large">

@@ -492,11 +492,15 @@ input:focus-visible,
 }
 
 .preview-art {
+  display: grid;
+  place-items: center;
   width: 64px;
   height: 64px;
   flex-shrink: 0;
   border-radius: 12px;
   background: linear-gradient(135deg, #c6ff3d, #6b5bff);
+  color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
 .preview-title {
@@ -524,10 +528,13 @@ input:focus-visible,
 }
 
 .preview-thumb {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 32px;
+  flex-shrink: 0;
   border-radius: 6px;
-  background: linear-gradient(135deg, #2b3140, #3d4558);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .preview-song {
