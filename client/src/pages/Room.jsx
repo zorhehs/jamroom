@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import { songLimitHint } from '../utils/songLimit.js'
 import { skipVotesNeeded } from '../utils/skip.js'
+import Ambient from '../components/Ambient.jsx'
 import AddSongForm from '../components/AddSongForm.jsx'
 import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
@@ -65,6 +66,7 @@ const Room = () => {
 
   return (
     <section className="room-layout">
+      <Ambient image={currentSong ? currentSong.thumbnail : null} />
       <Toasts toasts={toasts} onClose={removeToast} />
 
       <div className="area-head">

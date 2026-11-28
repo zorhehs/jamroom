@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
+import Ambient from '../components/Ambient.jsx'
 import AddSongForm from '../components/AddSongForm.jsx'
 import History from '../components/History.jsx'
 import Icon from '../components/Icon.jsx'
@@ -118,6 +119,7 @@ const HostPlayer = () => {
 
   return (
     <section className="host-layout">
+      <Ambient image={(currentSong || queue[0] || {}).thumbnail} />
       <Toasts toasts={toasts} onClose={removeToast} />
 
       <div className="area-head">
@@ -164,11 +166,8 @@ const HostPlayer = () => {
         <History history={history} onAddAgain={addSong} />
       </div>
 
-      <div className="area-add">
+      <div className="area-side">
         <AddSongForm onAdd={addSong} />
-      </div>
-
-      <div className="area-queue">
         <QueueSection
           queue={queue}
           userId={user.id}

@@ -6,6 +6,10 @@ const Backdrop = () => {
   const { pathname } = useLocation()
   const strong = signInPaths.includes(pathname)
 
+  if (pathname.startsWith('/room/')) {
+    return null
+  }
+
   return (
     <div className={strong ? 'glow' : 'glow glow-soft'} aria-hidden="true">
       <span className="glow-sun" />
