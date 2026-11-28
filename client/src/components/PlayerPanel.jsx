@@ -20,7 +20,7 @@ const PlayerPanel = ({ song, skipping, onSkip, onEnded, onError, onProgress, ski
 
   const handleProgress = (progress) => {
     setPlaying(progress.playing)
-    setProgress({ ...progress, receivedAt: Date.now() })
+    setProgress({ ...progress, songId: song.id, receivedAt: Date.now() })
     onProgress(progress)
   }
 
@@ -88,7 +88,7 @@ const PlayerPanel = ({ song, skipping, onSkip, onEnded, onError, onProgress, ski
             </span>
           )}
         </div>
-        {progress && progress.duration > 0 && <ProgressBar playback={progress} />}
+        {progress && progress.songId === song.id && progress.duration > 0 && <ProgressBar playback={progress} />}
         <div className="controls">
           <button className="control control-main" onClick={togglePlaying} aria-label={playing ? 'Pause' : 'Play'}>
             <Icon name={playing ? 'pause' : 'play'} size={24} />
