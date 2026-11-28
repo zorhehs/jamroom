@@ -2,6 +2,8 @@
 
 A collaborative music room. A host creates a room and gets a 6-character code. Friends join on their phones, add YouTube songs by link, and vote them up or down. The queue re-orders live for everyone, and the host's device plays the top song in a YouTube player and moves on automatically when it ends.
 
+**Live:** https://jamroom-coral.vercel.app (website on Vercel) with the server at https://jamroom-api-1e4u.onrender.com (Render, free plan; the first visit after 15 idle minutes takes about a minute while it wakes up).
+
 Built for a Web Engineering course with the MERN stack: MongoDB Atlas, Express, React (Vite) and Node, plus Socket.IO for live updates.
 
 ## Contents
@@ -394,6 +396,8 @@ Why not put the server on Vercel too: Vercel Functions now accept WebSockets (pu
 When the free server is asleep, the website shows "Waking up the server…" until it answers.
 
 ### Steps
+
+These steps were used for the live deployment above. Two things differed from the plan: Render asked for a card for identity verification even on the free plan (the workspace's build spend limit is $0 and billing shows $0), and the Render service was created from the public repository URL instead of the Blueprint, so Render does **not** redeploy on push; use **Manual Deploy** in Render after changing server code. The Vercel project was created with the Vercel CLI from the `client` folder (`vercel link`, `vercel env add VITE_API_URL ... --no-sensitive`, `vercel deploy --prod`), so it also deploys only when you run `vercel deploy --prod` again (or connect the Git repository in the Vercel project settings).
 
 1. **Push the code to GitHub** (already done for this project: `zorhehs/jamroom`).
 2. **Atlas:** under Network Access, allow `0.0.0.0/0`, because Render's free servers have no fixed IP address.
