@@ -28,9 +28,13 @@ const AuthScreen = ({ initialMode }) => {
   return (
     <section className="auth-screen">
       <div className="glow" aria-hidden="true">
-        <span className="glow-1" />
-        <span className="glow-2" />
-        <span className="glow-3" />
+        <span className="glow-sun" />
+        <span className="beam beam-1" />
+        <span className="beam beam-2" />
+        <span className="beam beam-3" />
+        <span className="beam beam-4" />
+        <span className="beam beam-5" />
+        <span className="beam beam-6" />
       </div>
 
       <div className="auth-heading">
