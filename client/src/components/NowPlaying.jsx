@@ -2,7 +2,31 @@ import Icon from './Icon.jsx'
 import ProgressBar from './ProgressBar.jsx'
 import SkipVote from './SkipVote.jsx'
 
-const NowPlaying = ({ song, playback, skip }) => {
+const WaitingForPlayer = ({ song, action }) => {
+  return (
+    <div className="now now-waiting">
+      <div className="now-backdrop" style={{ backgroundImage: `url(${song.thumbnail})` }} />
+      <img className="now-art" src={song.thumbnail} alt="" />
+      <div className="now-text">
+        <p className="label label-muted">
+          <Icon name="volume" size={14} />
+          Waiting for the host's player
+        </p>
+        <p className="now-title">{song.title}</p>
+        <p className="now-meta">
+          No sound is playing yet. Music comes from the host's screen once they open the host player and press Start.
+        </p>
+        {action}
+      </div>
+    </div>
+  )
+}
+
+const NowPlaying = ({ song, playback, skip, waiting, action }) => {
+  if (song && waiting) {
+    return <WaitingForPlayer song={song} action={action} />
+  }
+
   if (!song) {
     return (
       <div className="now now-empty">

@@ -10,6 +10,7 @@ export const useRoom = (code, userId) => {
   const [history, setHistory] = useState([])
   const [people, setPeople] = useState([])
   const [playback, setPlayback] = useState(null)
+  const [playerLive, setPlayerLive] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
@@ -86,6 +87,7 @@ export const useRoom = (code, userId) => {
   }
 
   const handlePlayback = (data) => {
+    setPlayerLive(true)
     setPlayback({ ...data, receivedAt: Date.now() })
   }
 
@@ -108,6 +110,7 @@ export const useRoom = (code, userId) => {
     socket.on('presence', (data) => setPeople(data.people))
     socket.on('activity', handleActivity)
     socket.on('playback', handlePlayback)
+    socket.on('player-status', (data) => setPlayerLive(data.live))
     socket.on('skip-votes', applyLiveUpdate(handleSkipVotes))
     socket.on('room-settings', applyLiveUpdate(handleSettings))
     socket.on('room-closed', () => setClosed(true))
@@ -155,6 +158,7 @@ export const useRoom = (code, userId) => {
     history,
     people,
     playback,
+    playerLive,
     toasts,
     removeToast,
     loading,

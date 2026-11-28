@@ -87,6 +87,11 @@ npm --prefix server run seed
 - [ ] 53. Ali presses "Vote to skip". The song is skipped for everyone and moves to "Recently played".
 - [ ] 54. With 4 people in the room, one vote to skip shows "1 of 2". Two people close their tabs: the room drops to 2, and the song is skipped straight away because 1 of 1 is now enough.
 
+## Host player status
+
+- [ ] 55. With no host player open, Sara's "Now playing" card says "Waiting for the host's player" and explains that sound comes from the host's screen. The host's phone view shows an "Open host player" button there.
+- [ ] 56. The host opens the host player and presses Start. Sara's card switches to "Now playing" with the progress bar. When the host closes the host player tab, Sara's card goes back to "Waiting for the host's player".
+
 ## Phone and layout
 
 - [ ] 31. On a phone, the room page shows "Now playing", then the ranked queue, with the add-song box fixed to the bottom of the screen. Nothing scrolls sideways.

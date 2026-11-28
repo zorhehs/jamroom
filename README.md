@@ -244,6 +244,7 @@ Status codes used: 200, 201, 400 (bad input), 401 (not logged in), 403 (not allo
 | server to client | `skip-votes` | `{ songId, votes, needed }` | When someone votes to skip, and whenever people join or leave while there are skip votes. |
 | server to client | `room-settings` | `{ locked, maxSongsPerGuest }` | When the host changes a setting. |
 | server to client | `removed` | `{}` | Sent only to a guest the host removed, and to a removed guest who tries to join again. |
+| server to client | `player-status` | `{ live }` | On joining, and whenever the host player starts sending playback or its page closes. Guests see "Waiting for the host's player" while it is `false`. |
 | server to client | `room-closed` | `{}` | When the host closes the room. |
 
 ## Rules enforced on the server

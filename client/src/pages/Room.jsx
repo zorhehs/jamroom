@@ -23,7 +23,7 @@ const Room = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
   const roomState = useRoom(code, user.id)
-  const { room, queue, currentSong, history, people, playback, toasts, removeToast } = roomState
+  const { room, queue, currentSong, history, people, playback, playerLive, toasts, removeToast } = roomState
   const { loading, error, live, closed, removed, addSong, vote, clearVote, voteToSkip, removeSong, closeRoom } = roomState
   const { updateSettings, removePerson } = roomState
   const [notice, setNotice] = useState('')
@@ -72,7 +72,20 @@ const Room = () => {
       </div>
 
       <div className="area-now">
-        <NowPlaying song={currentSong} playback={playback} skip={skip} />
+        <NowPlaying
+          song={currentSong}
+          playback={playback}
+          skip={skip}
+          waiting={playerLive === false}
+          action={
+            room.isHost && (
+              <Link to={`/room/${room.code}/host`} className="button button-primary button-small now-action">
+                <Icon name="tv" size={16} />
+                Open host player
+              </Link>
+            )
+          }
+        />
       </div>
 
       <div className="area-add">

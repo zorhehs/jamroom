@@ -727,6 +727,28 @@ input:focus-visible,
   filter: blur(36px) saturate(1.5) brightness(0.55);
 }
 
+.now-waiting {
+  border-color: var(--border);
+}
+
+.now-waiting .now-backdrop {
+  filter: blur(36px) saturate(0.4) brightness(0.4);
+}
+
+.now-waiting .now-art {
+  filter: grayscale(0.6);
+  opacity: 0.8;
+}
+
+.label-muted {
+  color: var(--muted);
+}
+
+.now-action {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
 .now-empty {
   border-color: var(--border);
   background: linear-gradient(135deg, rgba(198, 255, 61, 0.08), rgba(120, 90, 255, 0.1)), var(--surface);

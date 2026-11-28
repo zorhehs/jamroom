@@ -245,6 +245,63 @@ describe('vote to skip when people leave', () => {
   })
 })
 
+describe('is the host player running', () => {
+  const progress = { songId: 'song-1', position: 5, duration: 200, playing: true }
+
+  const joinAndReadStatus = async (token) => {
+    const socket = await connectAs(token)
+    const status = waitFor(socket, 'player-status')
+    socket.emit('join-room', room.code)
+    return { socket, status: await status }
+  }
+
+  test('a guest is told when no host player is running', async () => {
+    const { status } = await joinAndReadStatus(guest.token)
+
+    expect(status).toEqual({ live: false })
+  })
+
+  test('the room is told when the host player starts sending', async () => {
+    const hostSocket = await joinAs(host.token)
+    const guestSocket = await joinAs(guest.token)
+    const status = waitFor(guestSocket, 'player-status')
+    hostSocket.emit('playback', progress)
+
+    expect(await status).toEqual({ live: true })
+  })
+
+  test('someone who joins while the player runs is told it is live', async () => {
+    const hostSocket = await joinAs(host.token)
+    hostSocket.emit('playback', progress)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const { status } = await joinAndReadStatus(guest.token)
+
+    expect(status).toEqual({ live: true })
+  })
+
+  test('the room is told when the host player page closes', async () => {
+    const hostSocket = await joinAs(host.token)
+    const guestSocket = await joinAs(guest.token)
+    hostSocket.emit('playback', progress)
+    await waitFor(guestSocket, 'player-status')
+
+    const stopped = waitFor(guestSocket, 'player-status')
+    hostSocket.disconnect()
+
+    expect(await stopped).toEqual({ live: false })
+  })
+
+  test('a guest sending playback does not count as a running player', async () => {
+    await joinAs(host.token)
+    const guestSocket = await joinAs(guest.token)
+    guestSocket.emit('playback', progress)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const { status } = await joinAndReadStatus(guest.token)
+
+    expect(status).toEqual({ live: false })
+  })
+})
+
 describe('playback progress', () => {
   const progress = { songId: 'song-1', position: 42, duration: 200, playing: true }
 

@@ -4,6 +4,7 @@ import { findUserByToken } from './middleware/auth.js'
 
 let io = null
 const lastPlayback = new Map()
+const hostPlayers = new Map()
 let peopleChangedHandler = null
 
 export const onPeopleChanged = (handler) => {
@@ -91,6 +92,7 @@ const joinRoom = async (socket, code) => {
   socket.join(roomCode)
   socket.data.roomCode = roomCode
   socket.data.isHost = room.host.equals(user.id)
+  socket.emit('player-status', { live: hostPlayers.has(roomCode) })
 
   if (!alreadyHere) {
     sendActivity(roomCode, user, `${user.name} joined`, 'joined')
@@ -121,10 +123,24 @@ const relayPlayback = (socket, data) => {
     savedAt: Date.now()
   }
   lastPlayback.set(code, playback)
+  if (hostPlayers.get(code) !== socket.id) {
+    hostPlayers.set(code, socket.id)
+    emitToRoom(code, 'player-status', { live: true })
+  }
   socket.to(code).emit('playback', playback)
 }
 
+const stopHostPlayer = (socket) => {
+  const code = socket.data.roomCode
+  if (code && hostPlayers.get(code) === socket.id) {
+    hostPlayers.delete(code)
+    lastPlayback.delete(code)
+    emitToRoom(code, 'player-status', { live: false })
+  }
+}
+
 const leaveRoom = async (socket) => {
+  stopHostPlayer(socket)
   if (socket.data.roomCode) {
     await peopleChanged(socket.data.roomCode)
   }
