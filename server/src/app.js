@@ -9,13 +9,14 @@ import networkRoutes from './routes/network.js'
 import searchRoutes from './routes/search.js'
 import { notFound, errorHandler } from './middleware/errors.js'
 import { onPeopleChanged } from './socket.js'
+import { allowedOrigins } from './config/origins.js'
 import { recheckSkipVotes } from './services/skipVotes.js'
 
 const app = express()
 
 onPeopleChanged(recheckSkipVotes)
 
-app.use(cors({ origin: process.env.CLIENT_URL }))
+app.use(cors({ origin: allowedOrigins() }))
 app.use(express.json())
 
 app.use('/api/health', healthRoutes)

@@ -380,23 +380,33 @@ Manual tests for the screens, live updates and the player are in [docs/manual-te
 
 ## Deployment
 
-The plan uses free tiers. Limits were checked on 15 November 2026 from each provider's own documentation; check again before relying on them.
+The website (the React client) goes on **Vercel** and the server (Express + Socket.IO) goes on **Render**. Limits below were checked on 28 November 2026 from each provider's documentation; check again before relying on them.
 
 | Part | Host | Free-plan limits that matter |
 | --- | --- | --- |
-| Server (API + Socket.IO) | Render web service, Free | Spins down after 15 minutes without traffic and takes about a minute to wake. 750 instance hours per month. WebSockets supported. |
-| Client (static files) | Render static site | Free; counts against the workspace's monthly bandwidth and build minutes. |
-| Database | MongoDB Atlas Free cluster | 0.5 GB storage, 500 connections, one free cluster per project, pauses after 30 days of inactivity. |
+| Website | Vercel Hobby | Static files from `client/dist`; 100 GB of data transfer a month. |
+| Server | Render web service, Free | Sleeps after 15 minutes without traffic and takes about a minute to wake. 750 instance hours a month. WebSockets are supported, and an open room keeps it awake because the host player reports its position every few seconds. |
+| Database | MongoDB Atlas Free cluster | 0.5 GB storage, 500 connections, pauses after 30 days without activity. |
+| Song search | YouTube Data API | 100 searches a day per Google Cloud project. |
 
-Vercel's free Hobby plan would also host the client, but it cannot host the Socket.IO server, so Render is used for both to keep everything in one place.
+Why not put the server on Vercel too: Vercel Functions now accept WebSockets (public beta), but connections close when a function reaches its maximum duration and new connections can reach a different instance. JamRoom keeps who is in each room and the host player's position in memory, so it would need a shared store such as Redis first. A single always-on server on Render keeps the code as it is.
 
-Steps:
+When the free server is asleep, the website shows "Waking up the server…" until it answers.
 
-1. Push the repository to GitHub.
-2. In Atlas, make sure Network Access allows `0.0.0.0/0`, because Render's free services do not have a fixed IP address.
-3. On Render, create a **Web Service** from the repository. Root directory `server`, build command `npm install`, start command `npm start`, instance type Free.
-4. Add the environment variables `MONGO_URI`, `JWT_SECRET` and `CLIENT_URL` (set `CLIENT_URL` after step 6). Render sets `PORT` itself.
-5. On Render, create a **Static Site** from the same repository. Root directory `client`, build command `npm install && npm run build`, publish directory `dist`.
-6. On the static site, add the environment variable `VITE_API_URL` with the web service's address, for example `https://jamroom-api.onrender.com`, and add a rewrite rule from `/*` to `/index.html` so React Router links work on reload.
-7. Put the static site's address into the web service's `CLIENT_URL` and redeploy the web service.
-8. Open the static site, register, and create a room. Open the site a minute before a demo so the free server is awake.
+### Steps
+
+1. **Push the code to GitHub** (already done for this project: `zorhehs/jamroom`).
+2. **Atlas:** under Network Access, allow `0.0.0.0/0`, because Render's free servers have no fixed IP address.
+3. **Render (server):**
+   1. Sign in at https://dashboard.render.com with GitHub.
+   2. Choose **New → Blueprint**, pick the `jamroom` repository. Render reads `render.yaml` and creates the `jamroom-api` web service on the Free plan, with root directory `server`, build command `npm ci` and start command `npm start`.
+   3. Fill in the secret values it asks for: `MONGO_URI` (your Atlas connection string), `YOUTUBE_API_KEY` (optional), and `CLIENT_URL` (leave it as `http://localhost:5173` for now). `JWT_SECRET` is generated for you.
+   4. When the deploy finishes, open `https://<your-service>.onrender.com/api/health`. It should show `"database":"connected"`.
+4. **Vercel (website):**
+   1. Sign in at https://vercel.com with GitHub and choose **Add New → Project**, then import `jamroom`.
+   2. Set **Root Directory** to `client`. Vercel detects Vite (build `npm run build`, output `dist`).
+   3. Add the environment variable `VITE_API_URL` = your Render address, for example `https://jamroom-api.onrender.com` (no slash at the end).
+   4. Deploy. `client/vercel.json` sends every path to `index.html`, so links such as `/room/JAMMER` work.
+5. **Connect them:** in Render, set `CLIENT_URL` to your Vercel address, for example `https://jamroom.vercel.app`. Several addresses can be listed with commas (for example your production and preview addresses). Save; Render redeploys.
+6. **Demo data (optional):** run `npm --prefix server run seed` on your Mac; it writes to the same Atlas database.
+7. Open the Vercel address, register, create a room, and scan its QR code with a phone. Open the site a minute before presenting so the server is awake.

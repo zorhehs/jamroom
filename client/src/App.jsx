@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import Header from './components/Header.jsx'
+import ServerStatus from './components/ServerStatus.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Home from './pages/Home.jsx'
 import Register from './pages/Register.jsx'
@@ -13,6 +14,7 @@ const App = () => {
   return (
     <>
       <Header />
+      <ServerStatus />
       <main className="page">
         <Routes>
           <Route path="/" element={<Home />} />

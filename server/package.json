@@ -34,5 +34,8 @@
       "version": "8.2.6",
       "downloadDir": "node_modules/.cache/mongodb-memory-server"
     }
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

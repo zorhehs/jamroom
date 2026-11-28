@@ -1,6 +1,7 @@
 import { Server } from 'socket.io'
 import Room from './models/Room.js'
 import { findUserByToken } from './middleware/auth.js'
+import { allowedOrigins } from './config/origins.js'
 
 let io = null
 const lastPlayback = new Map()
@@ -153,7 +154,7 @@ const safely = (task) => {
 }
 
 export const setupSocket = (server) => {
-  io = new Server(server, { cors: { origin: process.env.CLIENT_URL } })
+  io = new Server(server, { cors: { origin: allowedOrigins() } })
   io.use(checkToken)
   io.on('connection', (socket) => {
     socket.on('join-room', safely((code) => joinRoom(socket, code)))

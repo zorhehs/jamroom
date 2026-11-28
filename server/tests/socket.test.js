@@ -132,7 +132,9 @@ describe('activity notices', () => {
 
   test('the room hears when a guest adds a song', async () => {
     const hostSocket = await joinAs(host.token)
+    const guestArrived = waitForPresenceCount(hostSocket, 2)
     await joinAs(guest.token)
+    await guestArrived
     const notice = waitFor(hostSocket, 'activity')
     await addSong(guest.token, room.code, 'aaaaaaaaaaa')
 

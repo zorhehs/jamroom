@@ -3,7 +3,7 @@ import { request } from '../api.js'
 
 let healthPromise = null
 
-const loadHealth = () => {
+export const loadHealth = () => {
   if (!healthPromise) {
     healthPromise = request('/health').catch(() => ({ search: false }))
   }

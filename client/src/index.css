@@ -172,6 +172,16 @@ img {
   color: var(--muted);
 }
 
+.server-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
 .page {
   width: 100%;
   max-width: 1440px;
