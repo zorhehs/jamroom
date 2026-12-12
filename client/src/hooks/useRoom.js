@@ -3,6 +3,26 @@ import { request } from '../api.js'
 import { createSocket } from '../socket.js'
 import { useToasts } from './useToasts.js'
 
+const cacheKey = (code, userId) => `jamroom-room-${String(code).toUpperCase()}-${userId}`
+
+const readCache = (code, userId) => {
+  try {
+    return JSON.parse(sessionStorage.getItem(cacheKey(code, userId)))
+  } catch (error) {
+    return null
+  }
+}
+
+const writeCache = (code, userId, state) => {
+  try {
+    sessionStorage.setItem(cacheKey(code, userId), JSON.stringify(state))
+  } catch (error) {
+    return
+  }
+}
+
+const byScore = (songs) => [...songs].sort((a, b) => b.score - a.score)
+
 export const useRoom = (code, userId) => {
   const [room, setRoom] = useState(null)
   const [queue, setQueue] = useState([])
@@ -92,9 +112,21 @@ export const useRoom = (code, userId) => {
   }
 
   useEffect(() => {
-    setLoading(true)
+    const cached = readCache(code, userId)
+    if (cached && cached.room) {
+      applyState(cached)
+      setLoading(false)
+    } else {
+      setLoading(true)
+    }
     joinRoom()
   }, [code])
+
+  useEffect(() => {
+    if (room) {
+      writeCache(code, userId, { room, queue, currentSong, history })
+    }
+  }, [code, userId, room, queue, currentSong, history])
 
   useEffect(() => {
     const socket = createSocket()
@@ -127,9 +159,35 @@ export const useRoom = (code, userId) => {
 
   const addSong = (url) => sendAndApply(`/rooms/${code}/songs`, 'POST', { url })
 
-  const vote = (songId, value) => sendAndApply(`/songs/${songId}/vote`, 'POST', { value })
+  const showMyVote = (songId, value) => {
+    setQueue((current) => byScore(current.map((song) => {
+      if (song.id !== songId) {
+        return song
+      }
+      const others = song.votes.filter((item) => item.user !== userId)
+      const votes = value === 0 ? others : [...others, { user: userId, name: 'You', value }]
+      return { ...song, votes, score: votes.reduce((sum, item) => sum + item.value, 0) }
+    })))
+  }
 
-  const clearVote = (songId) => sendAndApply(`/songs/${songId}/vote`, 'DELETE')
+  const sendOrUndo = async (path, method, body) => {
+    try {
+      return await sendAndApply(path, method, body)
+    } catch (err) {
+      refreshRoom()
+      throw err
+    }
+  }
+
+  const vote = (songId, value) => {
+    showMyVote(songId, value)
+    return sendOrUndo(`/songs/${songId}/vote`, 'POST', { value })
+  }
+
+  const clearVote = (songId) => {
+    showMyVote(songId, 0)
+    return sendOrUndo(`/songs/${songId}/vote`, 'DELETE')
+  }
 
   const voteToSkip = async () => {
     const songId = currentSongIdRef.current
@@ -143,7 +201,10 @@ export const useRoom = (code, userId) => {
 
   const playNext = () => sendAndApply(`/rooms/${code}/next`, 'POST')
 
-  const updateSettings = (changes) => sendAndApply(`/rooms/${code}`, 'PATCH', changes)
+  const updateSettings = (changes) => {
+    setRoom((current) => (current ? { ...current, ...changes } : current))
+    return sendOrUndo(`/rooms/${code}`, 'PATCH', changes)
+  }
 
   const removePerson = (userId) => sendAndApply(`/rooms/${code}/members/${userId}`, 'DELETE')
 

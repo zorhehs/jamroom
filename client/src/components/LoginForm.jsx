@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import PasswordInput from './PasswordInput.jsx'
 
 const LoginForm = ({ from }) => {
   const { login } = useAuth()
@@ -24,7 +25,7 @@ const LoginForm = ({ from }) => {
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <form className="form" onSubmit={handleSubmit}>
       {error && <p className="error" role="alert">{error}</p>}
       <label>
         Email
@@ -32,9 +33,9 @@ const LoginForm = ({ from }) => {
       </label>
       <label>
         Password
-        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" autoComplete="current-password" required />
+        <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" autoComplete="current-password" required />
       </label>
-      <button className="button button-primary auth-submit" disabled={submitting}>
+      <button className="button button-primary form-submit" disabled={submitting}>
         {submitting ? 'Logging in...' : 'Log in →'}
       </button>
     </form>

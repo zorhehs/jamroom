@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useTintScene } from '../context/SceneContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
 import Ambient from '../components/Ambient.jsx'
 import AddSongForm from '../components/AddSongForm.jsx'
@@ -16,6 +17,7 @@ import RoomError from '../components/RoomError.jsx'
 import RoomHead from '../components/RoomHead.jsx'
 import Toasts from '../components/Toasts.jsx'
 import { skipVotesNeeded } from '../utils/skip.js'
+import { useTabTitle } from '../hooks/useTabTitle.js'
 
 const StartPanel = ({ nextSong, onStart }) => {
   return (
@@ -25,7 +27,12 @@ const StartPanel = ({ nextSong, onStart }) => {
         <Icon name="play" size={40} />
       </button>
       <p className="start-title">Start the music</p>
-      <p className="muted">Browsers block sound until you click, so the party starts here.</p>
+      {nextSong && (
+        <p className="start-song">
+          <img src={nextSong.thumbnail} alt="" />
+          <span>{nextSong.title}</span>
+        </p>
+      )}
     </div>
   )
 }
@@ -35,7 +42,6 @@ const NothingPlaying = () => {
     <div className="start">
       <Icon name="music" size={36} />
       <p className="start-title">Nothing to play</p>
-      <p className="muted">The music starts by itself as soon as someone adds a song.</p>
     </div>
   )
 }
@@ -53,12 +59,14 @@ const HostPlayer = () => {
   const [skipping, setSkipping] = useState(false)
   const busyRef = useRef(false)
   const lastSentRef = useRef({ time: 0, playing: null })
+  useTabTitle(currentSong, room ? room.name : null)
+  useTintScene((currentSong || queue[0] || {}).thumbnail)
 
   const handleProgress = (progress) => {
     const now = Date.now()
     const playingChanged = progress.playing !== lastSentRef.current.playing
-    if (playingChanged || now - lastSentRef.current.time > 3000) {
-      sendPlayback({ songId: currentSong.id, ...progress })
+    if (progress.seeked || playingChanged || now - lastSentRef.current.time > 3000) {
+      sendPlayback({ songId: currentSong.id, position: progress.position, duration: progress.duration, playing: progress.playing })
       lastSentRef.current = { time: now, playing: progress.playing }
     }
   }
@@ -94,6 +102,13 @@ const HostPlayer = () => {
     }
   }
 
+  const handleRemovePerson = (person) => {
+    const question = `Remove ${person.name} from the room? Their queued songs will be removed and they cannot come back in.`
+    if (window.confirm(question)) {
+      runAction(() => removePerson(person.id))
+    }
+  }
+
   const handleClose = async () => {
     if (!window.confirm('Close this room for everyone?')) {
       return
@@ -108,7 +123,7 @@ const HostPlayer = () => {
     return <RoomClosed />
   }
   if (loading) {
-    return <Loading text="Loading player..." />
+    return <Loading text="Loading" />
   }
   if (error) {
     return <RoomError message={error} />
@@ -122,51 +137,58 @@ const HostPlayer = () => {
       <Ambient image={(currentSong || queue[0] || {}).thumbnail} />
       <Toasts toasts={toasts} onClose={removeToast} />
 
-      <div className="area-head">
-        <RoomHead room={room} live={live} people={people} subtitle="Host player" />
+      <div className="host-main">
+        <div className="host-col host-col-left">
+          <div className="area-head">
+            <RoomHead room={room} live={live} people={people} subtitle="Host player" onRemovePerson={handleRemovePerson} />
+          </div>
+
+          <div className="area-invite">
+            <InviteCard room={room} showQr />
+          </div>
+
+          <div className="area-settings">
+            <RoomControls room={room} people={people} onUpdate={updateSettings} onRemovePerson={removePerson} />
+          </div>
+
+          <div className="area-actions host-actions">
+            <Link to={`/room/${room.code}`} className="button phone-view-link">
+              <Icon name="users" size={18} />
+              Phone view
+            </Link>
+            <button className="button button-danger" onClick={handleClose}>
+              <Icon name="door" size={18} />
+              Close room
+            </button>
+          </div>
+        </div>
+
+        <div className="host-col host-col-mid">
+          <div className="area-player">
+            {!started && <StartPanel nextSong={currentSong || queue[0]} onStart={() => setStarted(true)} />}
+            {started && currentSong && (
+              <PlayerPanel
+                song={currentSong}
+                nextSong={queue[0]}
+                skipping={skipping}
+                onSkip={() => advance('')}
+                onEnded={() => advance('')}
+                onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
+                onProgress={handleProgress}
+                skipNeeded={skipVotesNeeded(currentSong, people)}
+              />
+            )}
+            {started && !currentSong && <NothingPlaying />}
+            {notice && <p className="notice" role="status">{notice}</p>}
+          </div>
+
+          <div className="area-history">
+            <History history={history} onAddAgain={addSong} />
+          </div>
+        </div>
       </div>
 
-      <div className="area-player">
-        {!started && <StartPanel nextSong={currentSong || queue[0]} onStart={() => setStarted(true)} />}
-        {started && currentSong && (
-          <PlayerPanel
-            song={currentSong}
-            skipping={skipping}
-            onSkip={() => advance('')}
-            onEnded={() => advance('')}
-            onError={() => advance(`Skipped "${currentSong.title}" because it cannot be played here.`)}
-            onProgress={handleProgress}
-            skipNeeded={skipVotesNeeded(currentSong, people)}
-          />
-        )}
-        {started && !currentSong && <NothingPlaying />}
-        {notice && <p className="notice" role="status">{notice}</p>}
-      </div>
-
-      <div className="area-invite">
-        <InviteCard room={room} showQr />
-      </div>
-
-      <div className="area-settings">
-        <RoomControls room={room} people={people} onUpdate={updateSettings} onRemovePerson={removePerson} />
-      </div>
-
-      <div className="area-actions host-actions">
-        <Link to={`/room/${room.code}`} className="button">
-          <Icon name="users" size={18} />
-          Phone view
-        </Link>
-        <button className="button button-danger" onClick={handleClose}>
-          <Icon name="door" size={18} />
-          Close room
-        </button>
-      </div>
-
-      <div className="area-history">
-        <History history={history} onAddAgain={addSong} />
-      </div>
-
-      <div className="area-side">
+      <div className="host-col area-side">
         <AddSongForm onAdd={addSong} />
         <QueueSection
           queue={queue}

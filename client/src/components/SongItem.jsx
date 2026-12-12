@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import Voters from './Voters.jsx'
 
@@ -7,10 +7,16 @@ const findMyVote = (song, userId) => {
   return vote ? vote.value : 0
 }
 
-const SongItem = ({ song, rank, userId, isHost, onVote, onClearVote, onRemove }) => {
+const SongItem = ({ itemRef, song, rank, userId, isHost, onVote, onClearVote, onRemove }) => {
   const [showVoters, setShowVoters] = useState(false)
   const myVote = findMyVote(song, userId)
   const canRemove = isHost || song.addedBy.id === userId
+  const lastScoreRef = useRef(song.score)
+  const scoreChanged = lastScoreRef.current !== song.score
+
+  useEffect(() => {
+    lastScoreRef.current = song.score
+  }, [song.score])
 
   const handleVote = (value) => {
     if (myVote === value) {
@@ -21,16 +27,16 @@ const SongItem = ({ song, rank, userId, isHost, onVote, onClearVote, onRemove })
   }
 
   return (
-    <li className={rank === 1 ? 'song song-top' : 'song'}>
+    <li ref={itemRef} className={rank === 1 ? 'song song-top' : 'song'}>
       <div className="song-row">
         <span className="rank">{rank}</span>
         <img className="song-thumb" src={song.thumbnail} alt="" loading="lazy" />
         <div className="song-info">
-          <p className="song-title">{song.title}</p>
+          <p className="song-title" title={song.title}>{song.title}</p>
           <p className="song-meta">
             {song.addedBy.name}
             {canRemove && (
-              <button className="link-button" onClick={() => onRemove(song.id)} aria-label={`Remove ${song.title}`}>
+              <button className="link-button" onClick={() => window.confirm(`Remove "${song.title}" from the queue?`) && onRemove(song.id)} aria-label={`Remove ${song.title}`}>
                 <Icon name="trash" size={14} />
                 Remove
               </button>
@@ -52,7 +58,7 @@ const SongItem = ({ song, rank, userId, isHost, onVote, onClearVote, onRemove })
             aria-expanded={showVoters}
             aria-label={`Score ${song.score}. Show who voted`}
           >
-            {song.score}
+            <span key={song.score} className={scoreChanged ? 'score-value score-pop' : 'score-value'}>{song.score}</span>
           </button>
           <button
             className={myVote === -1 ? 'vote vote-down' : 'vote'}

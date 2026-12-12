@@ -11,7 +11,8 @@ export const getInviteUrl = async (code) => {
     try {
       const data = await request('/network')
       if (data.address) {
-        return `${protocol}//${data.address}:${port}/room/${code}`
+        const host = `${data.address.replaceAll('.', '-')}.sslip.io`
+        return `${protocol}//${host}:${port}/room/${code}`
       }
     } catch (error) {
       return `${origin}/room/${code}`

@@ -46,13 +46,14 @@ const RoomControls = ({ room, people, onUpdate, onRemovePerson }) => {
 
   return (
     <section className="card controls-card">
-      <p className="label">Room controls</p>
+      <div className="section-head">
+        <h2>Room controls</h2>
+      </div>
 
       <div className="setting">
         <span className="setting-icon"><Icon name={room.locked ? 'lock' : 'unlock'} size={20} /></span>
         <div className="setting-text">
           <p className="setting-title">Lock the queue</p>
-          <p className="muted small">{room.locked ? 'Only you can add songs. Guests can still vote.' : 'Everyone can add songs.'}</p>
         </div>
         <Switch
           checked={room.locked}
@@ -65,8 +66,7 @@ const RoomControls = ({ room, people, onUpdate, onRemovePerson }) => {
       <label className="setting">
         <span className="setting-icon"><Icon name="music" size={20} /></span>
         <span className="setting-text">
-          <span className="setting-title">Songs per guest</span>
-          <span className="muted small">How many songs each guest can have waiting.</span>
+          <span className="setting-title">Song limit</span>
         </span>
         <select
           value={room.maxSongsPerGuest}

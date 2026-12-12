@@ -1,36 +1,57 @@
+import { useRef, useState } from 'react'
 import { useInviteUrl } from '../hooks/useInviteUrl.js'
 import { canShare, shareInvite } from '../utils/invite.js'
 import CopyButton from './CopyButton.jsx'
 import Icon from './Icon.jsx'
 import QrCode from './QrCode.jsx'
+import ShareMenu from './ShareMenu.jsx'
 
 const InviteCard = ({ room, showQr }) => {
   const url = useInviteUrl(room.code)
+  const [sharing, setSharing] = useState(false)
+  const shareRef = useRef(null)
+
+  const closeShare = () => {
+    setSharing(false)
+    if (shareRef.current) {
+      shareRef.current.focus()
+    }
+  }
+
+  const handleShare = () => {
+    if (canShare()) {
+      shareInvite(room, url)
+    } else {
+      setSharing(!sharing)
+    }
+  }
 
   return (
-    <div className="card invite">
-      <p className="label">Invite friends</p>
-      <div className="invite-code">
-        <span className="code code-large" aria-label="Room code">{room.code}</span>
-        <CopyButton text={room.code} label="Code" className="button button-small" />
+    <section className="card invite">
+      <div className="section-head">
+        <h2>Invite friends</h2>
       </div>
+      <p className="invite-code">
+        <span className="visually-hidden">Room code </span>
+        <span className="code code-large">{room.code}</span>
+      </p>
       {showQr && url && (
         <div className="invite-qr">
           <QrCode text={url} />
-          <p className="muted small">Scan with a phone camera to join</p>
         </div>
       )}
       <p className="invite-url" title={url}>{url || 'Making invite link...'}</p>
       <div className="invite-actions">
         <CopyButton text={url} label="Copy link" />
-        {canShare() && (
-          <button type="button" className="button button-primary" onClick={() => shareInvite(room, url)} disabled={!url}>
+        <div className="share-wrap">
+          <button type="button" className="button" onClick={handleShare} disabled={!url} aria-expanded={sharing} aria-controls="share-menu" ref={shareRef}>
             <Icon name="share" size={18} />
             Share
           </button>
-        )}
+          {sharing && <ShareMenu room={room} url={url} onClose={closeShare} />}
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
 

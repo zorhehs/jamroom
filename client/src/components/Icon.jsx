@@ -7,6 +7,7 @@ const paths = {
   down: 'M6 9l6 6 6-6',
   next: 'M5 5l10 7-10 7zM19 5v14',
   play: 'M7 4l13 8-13 8z',
+  headphones: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
   music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   check: 'M5 12l5 5 9-10',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',

@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    allowedHosts: ['.sslip.io'],
     proxy: {
       '/api': apiTarget,
       '/socket.io': { target: apiTarget, ws: true }

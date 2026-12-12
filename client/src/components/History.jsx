@@ -20,7 +20,7 @@ const HistoryItem = ({ song, onAddAgain }) => {
     <li className="history-item">
       <img className="history-thumb" src={song.thumbnail} alt="" loading="lazy" />
       <div className="song-info">
-        <p className="history-title">{song.title}</p>
+        <p className="history-title" title={song.title}>{song.title}</p>
         <p className={isMessage ? 'song-meta error' : 'song-meta'}>{isMessage ? state : song.addedBy.name}</p>
       </div>
       <button
@@ -43,7 +43,7 @@ const History = ({ history, onAddAgain }) => {
   return (
     <section className="card history">
       <div className="section-head">
-        <h3>Recently played</h3>
+        <h2>Recently played</h2>
         <span className="count">{history.length}</span>
       </div>
       <ol className="history-list">

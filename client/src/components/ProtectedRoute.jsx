@@ -7,7 +7,7 @@ const ProtectedRoute = ({ children }) => {
   const location = useLocation()
 
   if (loading) {
-    return <Loading text="Loading..." />
+    return <Loading text="Loading" />
   }
   if (!user) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />

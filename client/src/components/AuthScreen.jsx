@@ -1,63 +1,49 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import AuthHint from './AuthHint.jsx'
-import Icon from './Icon.jsx'
 import LoginForm from './LoginForm.jsx'
 import RegisterForm from './RegisterForm.jsx'
+import RingSlot from './RingSlot.jsx'
+import Tabs from './Tabs.jsx'
 
 const modes = [
   { id: 'login', label: 'Log in' },
   { id: 'register', label: 'Create account' }
 ]
 
-const features = [
-  { icon: 'search', text: 'Search songs or paste YouTube and Spotify links' },
-  { icon: 'up', text: 'Everyone votes, the queue re-orders live' },
-  { icon: 'tv', text: 'The top song plays on the host\'s screen' }
-]
-
 const AuthScreen = ({ initialMode }) => {
+  const { user, loading } = useAuth()
   const location = useLocation()
   const from = location.state?.from
   const [mode, setMode] = useState(initialMode)
+  usePageTitle(mode === 'login' ? 'Log in' : 'Create account')
 
   useEffect(() => {
     setMode(initialMode)
   }, [initialMode])
 
+  if (user) {
+    return <Navigate to={from || '/dashboard'} replace />
+  }
+
   return (
     <section className="auth-screen">
-      <div className="auth-heading">
-        <h1 className="auth-title">JamRoom</h1>
-        <p className="auth-tagline">One room. One queue. Everyone votes.</p>
-      </div>
-
-      <div className="auth-card">
-        <div className="pill-switch" role="tablist" aria-label="Log in or create an account">
-          {modes.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === item.id}
-              onClick={() => setMode(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <AuthHint from={from} action={mode === 'login' ? 'Log in' : 'Create an account'} />
-        {mode === 'login' ? <LoginForm from={from} /> : <RegisterForm from={from} />}
-      </div>
-
-      <ul className="auth-features">
-        {features.map((feature) => (
-          <li key={feature.text}>
-            <Icon name={feature.icon} size={16} />
-            {feature.text}
-          </li>
-        ))}
-      </ul>
+      <RingSlot>
+        <h1 className="ring-title">JamRoom</h1>
+      </RingSlot>
+      {!loading && (
+        <>
+          <div className="auth-card glass">
+            <Tabs label="Log in or create an account" options={modes} value={mode} onChange={setMode} />
+            <h2 className="auth-heading">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+            <AuthHint from={from} action={mode === 'login' ? 'Log in' : 'Create an account'} />
+            {mode === 'login' ? <LoginForm from={from} /> : <RegisterForm from={from} />}
+          </div>
+          <p className="auth-tagline">One room. One queue. Everyone votes.</p>
+        </>
+      )}
     </section>
   )
 }

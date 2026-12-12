@@ -60,14 +60,8 @@ const AddSongForm = ({ onAdd, sticky, locked, hint }) => {
     setBusy(false)
   }
 
-  const handleKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      setSearch(null)
-    }
-  }
-
   return (
-    <form className={sticky ? 'add add-sticky' : 'add'} onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+    <form className={sticky ? 'add add-sticky' : 'add'} onSubmit={handleSubmit}>
       {search && (
         <SearchResults query={search.query} results={search.results} onAdd={onAdd} onClose={() => setSearch(null)} />
       )}
@@ -83,7 +77,7 @@ const AddSongForm = ({ onAdd, sticky, locked, hint }) => {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={canSearch ? 'Search songs or paste a link' : 'Paste a YouTube or Spotify link'}
-          aria-label={canSearch ? 'Search songs or paste a YouTube or Spotify link' : 'YouTube or Spotify link'}
+          aria-label={canSearch ? 'Search songs or paste a link' : 'Paste a YouTube or Spotify link'}
           required
         />
         <button className="button button-primary add-button" disabled={busy} aria-label={willSearch ? 'Search' : 'Add to queue'}>

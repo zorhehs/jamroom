@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 
 const ResultItem = ({ result, onAdd }) => {
@@ -38,8 +38,30 @@ const ResultItem = ({ result, onAdd }) => {
 }
 
 const SearchResults = ({ query, results, onAdd, onClose }) => {
+  const boxRef = useRef(null)
+
+  useEffect(() => {
+    const closeOutside = (event) => {
+      const form = boxRef.current && boxRef.current.parentElement
+      if (form && !form.contains(event.target)) {
+        onClose()
+      }
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+
   return (
-    <div className="results" role="region" aria-label="Search results">
+    <div className="results pop" role="region" aria-label="Search results" ref={boxRef}>
       <div className="results-head">
         <p className="small muted">Results for "{query}"</p>
         <button type="button" className="toast-close" onClick={onClose} aria-label="Close search results">

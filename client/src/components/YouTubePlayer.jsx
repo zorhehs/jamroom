@@ -80,7 +80,11 @@ const YouTubePlayer = ({ videoId, onReady, onEnded, onError, onProgress }) => {
       cancelled = true
       clearInterval(timer)
       if (player) {
-        player.destroy()
+        try {
+          player.destroy()
+        } catch (error) {
+          player = null
+        }
       }
     }
   }, [videoId])

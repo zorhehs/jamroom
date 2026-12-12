@@ -1,7 +1,9 @@
 import { Routes, Route } from 'react-router-dom'
-import Backdrop from './components/Backdrop.jsx'
+import { SceneProvider } from './context/SceneContext.jsx'
+import Scene from './components/Scene.jsx'
 import Header from './components/Header.jsx'
 import ServerStatus from './components/ServerStatus.jsx'
+import ScrollToTop from './components/ScrollToTop.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Home from './pages/Home.jsx'
 import Register from './pages/Register.jsx'
@@ -13,11 +15,12 @@ import NotFound from './pages/NotFound.jsx'
 
 const App = () => {
   return (
-    <>
-      <Backdrop />
+    <SceneProvider>
+      <ScrollToTop />
+      <Scene />
       <Header />
       <ServerStatus />
-      <main className="page">
+      <main className="page" id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/register" element={<Register />} />
@@ -28,7 +31,7 @@ const App = () => {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-    </>
+    </SceneProvider>
   )
 }
 

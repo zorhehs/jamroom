@@ -23,7 +23,7 @@ const ServerStatus = () => {
     return null
   }
   return (
-    <div className="server-banner" role="status">
+    <div className="server-banner glass" role="status">
       <span className="spinner" />
       Waking up the server. Free hosting sleeps when nobody is using it, so this can take up to a minute.
     </div>

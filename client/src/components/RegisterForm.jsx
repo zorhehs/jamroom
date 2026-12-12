@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import PasswordInput from './PasswordInput.jsx'
 
 const RegisterForm = ({ from }) => {
   const { register } = useAuth()
@@ -25,7 +26,7 @@ const RegisterForm = ({ from }) => {
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <form className="form" onSubmit={handleSubmit}>
       {error && <p className="error" role="alert">{error}</p>}
       <label>
         Your name
@@ -37,9 +38,18 @@ const RegisterForm = ({ from }) => {
       </label>
       <label>
         Password
-        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" autoComplete="new-password" minLength={6} required />
+        <PasswordInput
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="new-password"
+          minLength={6}
+          required
+          aria-describedby="password-hint"
+          aria-invalid={Boolean(error)}
+        />
+        <small id="password-hint" className="field-hint">At least 6 characters</small>
       </label>
-      <button className="button button-primary auth-submit" disabled={submitting}>
+      <button className="button button-primary form-submit" disabled={submitting}>
         {submitting ? 'Creating account...' : 'Create account →'}
       </button>
     </form>

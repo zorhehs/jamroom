@@ -1,8 +1,8 @@
 const Loading = ({ text }) => {
   return (
-    <div className="state" role="status">
-      <span className="spinner spinner-large" />
-      <p className="muted">{text}</p>
+    <div className="state loading-state" role="status">
+      <span className="loading-dots" aria-hidden="true"><i /><i /><i /></span>
+      <p className="muted loading-text">{text}</p>
     </div>
   )
 }
