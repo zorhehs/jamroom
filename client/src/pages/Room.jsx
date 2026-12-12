@@ -28,7 +28,7 @@ const Room = () => {
   const navigate = useNavigate()
   const roomState = useRoom(code, user.id)
   const { room, queue, currentSong, history, people, playback, playerLive, toasts, removeToast } = roomState
-  const { loading, error, live, closed, removed, addSong, vote, clearVote, voteToSkip, removeSong, closeRoom } = roomState
+  const { loading, error, closed, removed, addSong, vote, clearVote, voteToSkip, removeSong, closeRoom } = roomState
   const { updateSettings, removePerson } = roomState
   const [notice, setNotice] = useState('')
   const [listening, setListening] = useState(false)
@@ -84,7 +84,7 @@ const Room = () => {
 
       <div className="room-col room-col-main">
         <div className="area-head">
-          <RoomHead room={room} live={live} people={people} onRemovePerson={handleRemovePerson} />
+          <RoomHead room={room} people={people} onRemovePerson={handleRemovePerson} />
         </div>
 
         <div className="area-now">

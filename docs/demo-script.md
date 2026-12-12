@@ -74,6 +74,6 @@
 
 ## If something goes wrong
 
-- **"Reconnecting..." badge:** the server stopped. Restart `npm --prefix server run dev`; the pages reconnect by themselves.
+- **Nothing updates live:** the server stopped. Restart `npm --prefix server run dev`; the pages reconnect by themselves.
 - **No sound:** click "Start the music" again and check the Mac's volume.
 - **Login fails on the demo accounts:** run `npm --prefix server run seed` again.

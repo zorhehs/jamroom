@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useTintScene } from '../context/SceneContext.jsx'
 import { useRoom } from '../hooks/useRoom.js'
@@ -52,7 +52,7 @@ const HostPlayer = () => {
   const navigate = useNavigate()
   const roomState = useRoom(code, user.id)
   const { room, queue, currentSong, history, people, toasts, removeToast } = roomState
-  const { loading, error, live, closed, addSong, vote, clearVote, removeSong, playNext, closeRoom } = roomState
+  const { loading, error, closed, addSong, vote, clearVote, removeSong, playNext, closeRoom } = roomState
   const { updateSettings, removePerson, sendPlayback } = roomState
   const [started, setStarted] = useState(false)
   const [notice, setNotice] = useState('')
@@ -140,7 +140,7 @@ const HostPlayer = () => {
       <div className="host-main">
         <div className="host-col host-col-left">
           <div className="area-head">
-            <RoomHead room={room} live={live} people={people} subtitle="Host player" onRemovePerson={handleRemovePerson} />
+            <RoomHead room={room} people={people} subtitle="Host player" onRemovePerson={handleRemovePerson} />
           </div>
 
           <div className="area-invite">
@@ -152,10 +152,6 @@ const HostPlayer = () => {
           </div>
 
           <div className="area-actions host-actions">
-            <Link to={`/room/${room.code}`} className="button phone-view-link">
-              <Icon name="users" size={18} />
-              Phone view
-            </Link>
             <button className="button button-danger" onClick={handleClose}>
               <Icon name="door" size={18} />
               Close room

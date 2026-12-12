@@ -50,7 +50,7 @@ npm --prefix server run seed
 ## Host-only protection and closing
 
 - [ ] 28. As Sara, open http://localhost:5173/room/JAMMER/host. You are sent back to the normal room page.
-- [ ] 29. Stop the server (Ctrl+C in its terminal). Both room pages show "Reconnecting...". Start it again; they return to "Live".
+- [ ] 29. Stop the server (Ctrl+C in its terminal), then start it again. Both room pages keep working without a refresh: a new song added afterwards appears on both.
 - [ ] 30. As the host, click "Close room" and confirm. The host returns to the dashboard and Sara sees "This room has been closed".
 
 ## Invites

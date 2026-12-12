@@ -40,7 +40,6 @@ const InviteCard = ({ room, showQr }) => {
           <QrCode text={url} />
         </div>
       )}
-      <p className="invite-url" title={url}>{url || 'Making invite link...'}</p>
       <div className="invite-actions">
         <CopyButton text={url} label="Copy link" />
         <div className="share-wrap">

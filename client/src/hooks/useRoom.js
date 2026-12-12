@@ -33,7 +33,6 @@ export const useRoom = (code, userId) => {
   const [playerLive, setPlayerLive] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [live, setLive] = useState(false)
   const [closed, setClosed] = useState(false)
   const [removed, setRemoved] = useState(false)
   const socketRef = useRef(null)
@@ -133,10 +132,7 @@ export const useRoom = (code, userId) => {
     socketRef.current = socket
     socket.on('connect', () => {
       socket.emit('join-room', code)
-      setLive(true)
     })
-    socket.on('disconnect', () => setLive(false))
-    socket.on('connect_error', () => setLive(false))
     socket.on('queue-updated', applyLiveUpdate(applyState))
     socket.on('now-playing', applyLiveUpdate(applyState))
     socket.on('presence', (data) => setPeople(data.people))
@@ -224,7 +220,6 @@ export const useRoom = (code, userId) => {
     removeToast,
     loading,
     error,
-    live,
     closed,
     removed,
     addSong,
