@@ -10,7 +10,7 @@ npm --prefix server run seed
 
 ## Accounts
 
-- [ ] 1. Open http://localhost:5173. The start page shows a large JamRoom title over moving blue, lime and teal light beams, and one card with a Log in / Create account switch (Create account selected).
+- [ ] 1. Open http://localhost:5173. The start page shows the JamRoom title over the violet background and one card with a Log in / Create account switch (Log in selected) and the heading "Welcome back". Switching to Create account changes the heading to "Create your account".
 - [ ] 2. In the Create account card, submit a password of 3 characters. The form refuses it.
 - [ ] 3. Register with a new name, email and a 6+ character password. You land on the dashboard and your name is in the header.
 - [ ] 4. Reload the page. You are still logged in.
@@ -28,7 +28,7 @@ npm --prefix server run seed
 
 ## Songs and votes
 
-- [ ] 13. As Sara, paste `https://vimeo.com/123` and add it. The message "Please paste a valid YouTube link" appears.
+- [ ] 13. As Sara, paste `https://vimeo.com/123` and add it. The message "Please paste a YouTube or Spotify song link" appears.
 - [ ] 14. As Sara, paste `https://youtu.be/dQw4w9WgXcQ`. The message "This song is already in the room" appears.
 - [ ] 15. As Sara, add `https://www.youtube.com/watch?v=hT_nvWreIhg`. It appears at the bottom of the queue with its title and thumbnail.
 - [ ] 16. Look at the host window without reloading. The new song is already there.
@@ -55,7 +55,7 @@ npm --prefix server run seed
 
 ## Invites
 
-- [ ] 33. As the host, open the host player. The invite card shows the code, a QR code and a link starting with your Wi-Fi address (not `localhost`).
+- [ ] 33. As the host, open the host player. The invite card shows the code, a QR code on a white tile, and a link in the form `10-1-2-3.sslip.io:5173` built from your Wi-Fi address (not `localhost`, and not a bare IP).
 - [ ] 34. Scan the QR code with a phone on the same Wi-Fi. The login page opens with "Log in to join room ...". After logging in, the phone lands in that room.
 - [ ] 35. Click "Code" and "Copy link". The button briefly shows "Copied" and the text pastes correctly.
 - [ ] 36. As Sara, open the dashboard. The room appears under "Rooms you've joined"; the host's dashboard lists it under "Your rooms" only.
@@ -89,8 +89,24 @@ npm --prefix server run seed
 
 ## Host player status
 
-- [ ] 55. With no host player open, Sara's "Now playing" card says "Waiting for the host's player" and explains that sound comes from the host's screen. The host's phone view shows an "Open host player" button there.
-- [ ] 56. The host opens the host player and presses Start. Sara's card switches to "Now playing" with the progress bar. When the host closes the host player tab, Sara's card goes back to "Waiting for the host's player".
+- [ ] 55. With no host player open, Sara's "Now playing" card shows the "Waiting" badge and no listen button. The host's phone view shows an "Open host player" button there.
+- [ ] 56. The host opens the host player and presses Start. Sara's card switches to the "Playing" badge with the progress bar. When the host closes the host player tab, Sara's card goes back to "Waiting".
+
+## Card look and status
+
+- [ ] 57. In the Log in card, press "Show" next to the password: the text becomes readable and the button says "Hide". Press it again: the dots return.
+- [ ] 58. In a room with nothing queued and nothing playing, the page says "Nothing yet" under "Now playing" and "Nothing queued" under "Up next", each with a short hint.
+- [ ] 59. The status badge on the "Now playing" card follows the host: "Playing" with a progress ring while music plays, "Paused" when the host pauses (Sara's progress bar stops too), "Waiting" without a host player.
+- [ ] 60. The host player has no status badge and no green bars, only the song title and who added it.
+
+## Listening on a phone
+
+- [ ] 61. As Sara, while music plays, the "Now playing" card shows "Listen on this phone" and the line "The music plays on the host's device. Tap to hear it on yours too."
+- [ ] 62. Press it. A video player opens under the card and the button says "Listening on this phone". If the phone blocks the sound, a dark "Tap to hear the music" cover appears; tapping it starts the sound in step with the host.
+- [ ] 63. Pause the host. Sara's player pauses. Resume: it continues at the host's position, within a couple of seconds.
+- [ ] 64. When the song changes, Sara's player loads the next song. If the phone blocks it again, the "Tap to hear the music" cover shows again.
+- [ ] 65. If YouTube refuses to play a song inside the page, a cover says so and offers "Open it on YouTube". The page keeps working.
+- [ ] 66. A friend on the same Wi-Fi opens the `...sslip.io` invite link and presses "Listen on this phone". The video plays (a link that is a bare IP such as `http://10.1.2.3:5173` makes YouTube refuse every video with error 150).
 
 ## Phone and layout
 
