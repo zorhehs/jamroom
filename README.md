@@ -73,7 +73,7 @@ Then open http://localhost:5173.
 
 If Atlas is slow or briefly unreachable, the server does not give up straight away: it tries to connect up to 5 times, 3 seconds apart, and prints each failed attempt. If all 5 fail it stops with a message telling you to check `MONGO_URI`, your internet connection and Network Access in Atlas.
 
-To join from a phone, connect the phone to the same Wi-Fi and open the "Network" address that the client command prints, for example `http://192.168.1.20:5173`. The client forwards `/api` and `/socket.io` to the server, so the phone only needs to reach port 5173.
+To join from a phone, connect the phone to the same Wi-Fi and open the invite link shown on the host player (see Inviting friends below). The client forwards `/api` and `/socket.io` to the server, so the phone only needs to reach port 5173.
 
 ## Song search
 
@@ -95,7 +95,13 @@ The free quota allows 100 searches a day per project. Each search, and each Spot
 
 Every room has an invite link, `/room/CODE`, that opens the room directly. A friend who is not logged in is sent to log in or register and then lands straight in the room. The host player shows the link as a QR code, with buttons to copy the code, copy the link, or share it where the browser supports sharing.
 
-In development the page runs on `localhost`, which a phone cannot open. The client therefore asks the server for the computer's Wi-Fi address (`GET /api/network`) and builds the link with it, for example `http://192.168.1.20:5173/room/JAMMER`. Phones must be on the same Wi-Fi. In production the link simply uses the site's own address.
+In development the page runs on `localhost`, which a phone cannot open. The client therefore asks the server for the computer's Wi-Fi address (`GET /api/network`) and builds the link from it as a host name, for example `http://192-168-1-20.sslip.io:5173/room/JAMMER` (sslip.io is a public name service that points such a name back at that address). A bare address like `http://192.168.1.20:5173` would also open the room, but YouTube refuses to play embedded videos on a page opened from a bare IP address (player error 150), so nobody on it could hear the music. The Vite config allows these names with `allowedHosts: ['.sslip.io']`. Phones must be on the same Wi-Fi. In production the link simply uses the site's own address.
+
+## Listening on a phone
+
+The music plays on the host player's device. A guest who also wants to hear it presses "Listen on this phone" on the "Now playing" card. That opens a second YouTube player under the card, kept in step with the host's position and pause state from the `playback` events (`client/src/components/ListenAlong.jsx`).
+
+Phones often block sound that starts without a tap. The player unmutes itself when it is ready, and if the song is not actually playing a couple of seconds later, or is muted, a "Tap to hear the music" cover appears; tapping it unmutes, jumps to the host's position and plays. If YouTube refuses to play a song inside the page, the cover offers "Open it on YouTube" instead.
 
 Rooms you join appear under "Rooms you've joined" on your dashboard.
 
