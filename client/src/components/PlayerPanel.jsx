@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import useCanSetVolume from '../hooks/useCanSetVolume.js'
 import Icon from './Icon.jsx'
 import ProgressBar from './ProgressBar.jsx'
 import YouTubePlayer from './YouTubePlayer.jsx'
@@ -10,6 +11,7 @@ const PlayerPanel = ({ song, nextSong, skipping, onSkip, onEnded, onError, onPro
   const [playing, setPlaying] = useState(true)
   const [volume, setVolume] = useState(80)
   const [muted, setMuted] = useState(false)
+  const canSetVolume = useCanSetVolume()
   const [progress, setProgress] = useState(null)
 
   const handleReady = (player) => {
@@ -168,15 +170,19 @@ const PlayerPanel = ({ song, nextSong, skipping, onSkip, onEnded, onError, onPro
             <button className="control control-small" onClick={toggleMuted} aria-label={muted ? 'Unmute' : 'Mute'} aria-keyshortcuts="M" title={muted ? 'Unmute (M)' : 'Mute (M)'}>
               <Icon name={muted || volume === 0 ? 'mute' : 'volume'} size={20} />
             </button>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={muted ? 0 : volume}
-              onChange={changeVolume}
-              aria-label="Volume"
-              style={{ '--level': `${muted ? 0 : volume}%` }}
-            />
+            {canSetVolume ? (
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={muted ? 0 : volume}
+                onChange={changeVolume}
+                aria-label="Volume"
+                style={{ '--level': `${muted ? 0 : volume}%` }}
+              />
+            ) : (
+              <span className="volume-hint">Use the volume buttons</span>
+            )}
           </div>
         </div>
         <div className="player-foot">
