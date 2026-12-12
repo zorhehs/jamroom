@@ -1,4 +1,6 @@
+import Room from '../models/Room.js'
 import Song from '../models/Song.js'
+import { withRoomLock } from '../utils/roomLock.js'
 import { isHost } from '../middleware/room.js'
 import { emitToRoom, sendActivity, clearPlayback, countPeople } from '../socket.js'
 
@@ -76,24 +78,38 @@ export const skipVotesNeeded = async (code) => {
   return Math.max(1, Math.ceil(people / 2))
 }
 
-export const playNextSong = async (room, user) => {
-  if (room.currentSong) {
-    await Song.updateOne({ _id: room.currentSong }, { status: 'played', playedAt: new Date() })
-  }
+const sameSong = (a, b) => String(a || '') === String(b || '')
 
-  const nextSong = await findTopQueuedSong(room._id)
-  if (nextSong) {
-    nextSong.status = 'playing'
-    await nextSong.save()
-  }
-  room.currentSong = nextSong ? nextSong._id : null
-  await room.save()
-  clearPlayback(room.code)
-  if (nextSong) {
-    sendActivity(room.code, user, `Now playing: ${nextSong.title}`, 'playing')
-  }
-
+const sendFullState = async (room) => {
   const queue = await sendQueueUpdate(room)
   const { currentSong, history } = await sendNowPlaying(room)
   return { queue, currentSong, history }
+}
+
+export const playNextSong = (room, user, expectedSongId) => {
+  return withRoomLock(String(room._id), async () => {
+    const fresh = await Room.findById(room._id)
+    if (!fresh) {
+      return { queue: [], currentSong: null, history: [] }
+    }
+    if (!sameSong(fresh.currentSong, expectedSongId)) {
+      return sendFullState(fresh)
+    }
+    if (fresh.currentSong) {
+      await Song.updateOne({ _id: fresh.currentSong }, { status: 'played', playedAt: new Date() })
+    }
+
+    const nextSong = await findTopQueuedSong(fresh._id)
+    if (nextSong) {
+      nextSong.status = 'playing'
+      await nextSong.save()
+    }
+    fresh.currentSong = nextSong ? nextSong._id : null
+    await fresh.save()
+    clearPlayback(fresh.code)
+    if (nextSong) {
+      sendActivity(fresh.code, user, `Now playing: ${nextSong.title}`, 'playing')
+    }
+    return sendFullState(fresh)
+  })
 }

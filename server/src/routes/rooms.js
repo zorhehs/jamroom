@@ -12,7 +12,8 @@ import {
   playNextSong,
   skipVotesNeeded
 } from '../services/roomState.js'
-import { emitToRoom, sendActivity, clearPlayback } from '../socket.js'
+import { sendActivity, closeRoomSockets } from '../socket.js'
+import { withRoomLock } from '../utils/roomLock.js'
 import { HttpError } from '../utils/HttpError.js'
 import { createRoomCode } from '../utils/roomCode.js'
 import { fetchVideoInfo } from '../utils/youtube.js'
@@ -76,8 +77,7 @@ router.post('/:code/join', loadRoom, recordMember, sendRoomState)
 router.delete('/:code', loadRoom, requireHost, async (req, res) => {
   await Song.deleteMany({ room: req.room._id })
   await req.room.deleteOne()
-  clearPlayback(req.room.code)
-  emitToRoom(req.room.code, 'room-closed', {})
+  closeRoomSockets(req.room.code)
   res.json({ message: 'Room closed' })
 })
 
@@ -106,30 +106,32 @@ router.post('/:code/songs', loadRoom, async (req, res) => {
   }
   await checkCanAdd(req.room, req.user)
   const youtubeId = await findYoutubeId(body.url)
-
-  const duplicate = await Song.exists({
-    room: req.room._id,
-    youtubeId,
-    status: { $in: ['queued', 'playing'] }
-  })
-  if (duplicate) {
-    throw new HttpError(409, 'This song is already in the room')
-  }
-
   const info = await fetchVideoInfo(youtubeId)
-  await Song.create({
-    room: req.room._id,
-    youtubeId,
-    title: info.title,
-    thumbnail: info.thumbnail,
-    addedBy: req.user._id
+
+  await withRoomLock(String(req.room._id), async () => {
+    await checkCanAdd(req.room, req.user)
+    const duplicate = await Song.exists({
+      room: req.room._id,
+      youtubeId,
+      status: { $in: ['queued', 'playing'] }
+    })
+    if (duplicate) {
+      throw new HttpError(409, 'This song is already in the room')
+    }
+    await Song.create({
+      room: req.room._id,
+      youtubeId,
+      title: info.title,
+      thumbnail: info.thumbnail,
+      addedBy: req.user._id
+    })
   })
   sendActivity(req.room.code, req.user, `${req.user.name} added ${info.title}`, 'added')
   res.status(201).json({ queue: await sendQueueUpdate(req.room) })
 })
 
 router.post('/:code/next', loadRoom, requireHost, async (req, res) => {
-  res.json(await playNextSong(req.room, req.user))
+  res.json(await playNextSong(req.room, req.user, req.room.currentSong))
 })
 
 router.post('/:code/skip-vote', loadRoom, async (req, res) => {

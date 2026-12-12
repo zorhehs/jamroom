@@ -200,3 +200,45 @@ describe('changing settings one at a time', () => {
     expect(response.body.room).toMatchObject({ locked: true, maxSongsPerGuest: 3 })
   })
 })
+
+describe('requests that arrive at the same moment', () => {
+  test('pressing next twice at once moves on only one song', async () => {
+    await addSong(host.token, room.code, 'aaaaaaaaaaa')
+    await addSong(host.token, room.code, 'bbbbbbbbbbb')
+    await addSong(host.token, room.code, 'ccccccccccc')
+    await playNext()
+    await Promise.all([playNext(), playNext(), playNext()])
+
+    const state = await request(app).get(`/api/rooms/${room.code}`).set('Authorization', `Bearer ${host.token}`)
+    expect(state.body.currentSong.youtubeId).toBe('bbbbbbbbbbb')
+    expect(state.body.queue.map((song) => song.youtubeId)).toEqual(['ccccccccccc'])
+    expect(state.body.history.map((song) => song.youtubeId)).toEqual(['aaaaaaaaaaa'])
+  })
+
+  test('adding songs quickly cannot get past the song limit', async () => {
+    await changeSettings(host.token, { maxSongsPerGuest: 1 })
+    const results = await Promise.all(
+      ['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd'].map((id) => addSong(guest.token, room.code, id))
+    )
+
+    expect(results.filter((result) => result.status === 201)).toHaveLength(1)
+  })
+
+  test('the same song added twice at once is only queued once', async () => {
+    const results = await Promise.all([1, 2, 3].map(() => addSong(guest.token, room.code, 'aaaaaaaaaaa')))
+
+    expect(results.filter((result) => result.status === 201)).toHaveLength(1)
+  })
+})
+
+describe('votes from a removed guest', () => {
+  test('their votes stop counting', async () => {
+    const added = await addSong(host.token, room.code, 'aaaaaaaaaaa')
+    const songId = added.body.queue[0].id
+    await voteOnSong(guest.token, songId, 1)
+    const response = await removePerson(host.token, guest.user.id)
+
+    expect(response.body.queue[0].score).toBe(0)
+    expect(response.body.queue[0].votes).toEqual([])
+  })
+})

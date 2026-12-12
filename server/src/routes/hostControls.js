@@ -84,6 +84,15 @@ router.delete('/:code/members/:userId', loadRoom, requireHost, async (req, res) 
     { $addToSet: { banned: person._id }, $pull: { members: person._id } }
   )
   await Song.deleteMany({ room: req.room._id, addedBy: person._id, status: 'queued' })
+  await Song.updateMany(
+    { room: req.room._id, status: { $in: ['queued', 'playing'] } },
+    [
+      { $set: { votes: { $filter: { input: '$votes', cond: { $ne: ['$$this.user', person._id] } } } } },
+      { $set: { skipVotes: { $filter: { input: '$skipVotes', cond: { $ne: ['$$this', person._id] } } } } },
+      { $set: { score: { $sum: '$votes.value' } } }
+    ],
+    { updatePipeline: true }
+  )
   await removeFromRoom(req.room.code, String(person._id))
 
   sendActivity(req.room.code, req.user, `The host removed ${person.name} from the room`, 'removed')

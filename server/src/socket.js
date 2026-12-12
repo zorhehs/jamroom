@@ -38,6 +38,15 @@ export const clearPlayback = (code) => {
   lastPlayback.delete(code)
 }
 
+export const closeRoomSockets = (code) => {
+  emitToRoom(code, 'room-closed', {})
+  lastPlayback.delete(code)
+  hostPlayers.delete(code)
+  if (io) {
+    io.in(code).socketsLeave(code)
+  }
+}
+
 const checkToken = async (socket, next) => {
   const user = await findUserByToken(socket.handshake.auth.token)
   if (!user) {

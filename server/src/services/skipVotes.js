@@ -38,7 +38,7 @@ export const skipIfEnoughVotes = async (room, song, votes, user) => {
     return { skipped: false, votes, needed }
   }
   sendActivity(room.code, user, `The room voted to skip ${song.title}`, 'skip')
-  const state = await playNextSong(room, user)
+  const state = await playNextSong(room, user, song._id)
   return { skipped: true, votes, needed, ...state }
 }
 
